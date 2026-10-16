@@ -308,17 +308,40 @@ button { cursor: pointer; }
 @keyframes pulse { from, to { transform: scale(1); } 50% { transform: scale(1.05); } }
 
 /* Home 1 — recreated from the original Elementor page and its local assets. */
-.home-one-hero { position: relative; min-height: 700px; margin-top: -50px; overflow: hidden; background: var(--color-tint-ice) url("/images/school/children-in-uniform-line.jpg") center / cover no-repeat; }
+/* The background is the school's video over a still of its first frame
+   (HomeHeroVideo); the dark green shows only until the still arrives. */
+.home-one-hero { position: relative; min-height: 700px; margin-top: -50px; overflow: hidden; background: var(--color-accent-3); }
 .home-one-hero::before { content: ""; position: absolute; z-index: 3; inset: 0 0 auto; height: 28px; background: radial-gradient(ellipse 58px 27px at 50% 0, #fff 98%, transparent 100%) 0 0 / 112px 28px repeat-x; pointer-events: none; }
-.home-one-hero-shade { position: absolute; inset: 0; background: rgba(0,0,0,.05); }
-.home-one-floral { position: absolute; z-index: 1; left: 50%; bottom: 12px; width: min(852px, 62vw); height: min(585px, 43vw); min-height: 490px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding-top: 8%; background: url("/images/home/slider-bg-floral.svg") bottom center / contain no-repeat; }
+/* The hero's top 50px sit under the header here, so the picture starts below
+   them; anchored to its top, a crop only takes from the bottom of the frame. */
+.home-one-media { position: absolute; inset: 50px 0 0; }
+.home-one-poster, .home-one-video { object-fit: cover; object-position: 50% 0; }
+.home-one-video { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .6s ease; }
+.home-one-video[data-shown] { opacity: 1; }
+/* Pause and play (WCAG 2.2.2): top right, so it is on screen whenever the video
+   is, and clear of the frame artwork. */
+.home-one-video-toggle { position: absolute; z-index: 4; top: 74px; right: 24px; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 2px solid rgba(255,255,255,.9); border-radius: 50%; color: white; background: rgba(0,0,0,.45); transition: background .2s; }
+.home-one-video-toggle:hover { background: rgba(0,0,0,.65); }
+/* Focus rings over the video are white between two dark bands, so they show on
+   bright and dark frames alike. */
+.home-one-video-toggle:focus-visible, .home-one-people .theme-button:focus-visible { outline: 2px solid white; outline-offset: 2px; box-shadow: 0 0 0 6px var(--color-accent-3); }
+.home-one-video-toggle svg { width: 20px; height: 20px; }
+.home-one-video-play { translate: 1px 1.5px; }
+/* The white circle that sat behind the words is gone so the video shows
+   through: slider-bg-floral-frame.svg is slider-bg-floral.svg without it. A
+   light shade over the frame and a soft shadow around each word keep the
+   headline readable on the brightest shots. */
+.home-one-hero-shade { position: absolute; inset: 0; background: rgba(0,0,0,.15); }
+.home-one-floral { position: absolute; z-index: 1; left: 50%; bottom: 12px; width: min(852px, 62vw); height: min(585px, 43vw); min-height: 490px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding-top: 8%; background: url("/images/home/slider-bg-floral-frame.svg") bottom center / contain no-repeat; }
 .home-one-bird { width: 8%; height: auto; min-width: 60px; }
-.home-one-title { position: relative; z-index: 2; text-align: center; color: var(--color-accent-3); }
+/* z-index 3 puts the words over the illustrated people beside the button. */
+.home-one-title { position: relative; z-index: 3; text-align: center; color: white; text-shadow: 0 0 2px rgba(0,0,0,.6), 0 1px 3px rgba(0,0,0,.55), 0 0 18px rgba(0,0,0,.45), 0 0 48px rgba(0,0,0,.35); }
 .home-one-title p { font-size: 42px; line-height: 1; font-weight: 800; }
 .home-one-title strong { display: block; margin: -5px 0; font-size: 80px; line-height: 1; font-weight: 900; }
 .home-one-people { position: relative; z-index: 2; display: flex; justify-content: center; align-items: flex-start; width: 100%; min-height: 185px; margin-top: -2%; padding-top: 5%; background: url("/images/home/people-button.svg") top center / auto 100% no-repeat; }
 .home-one-people .theme-button { min-width: 160px; padding: 12px 40px; }
-.home-one-dots { position: absolute; z-index: 1; left: calc(50% - 385px); top: 29%; width: min(771px, 55vw); height: auto; pointer-events: none; }
+/* Under the panel (z-index 0), so a dot never sits on a letter of the headline. */
+.home-one-dots { position: absolute; z-index: 0; left: calc(50% - 385px); top: 29%; width: min(771px, 55vw); height: auto; pointer-events: none; }
 
 .home-passion { position: relative; overflow: hidden; padding: 110px 0 40px; }
 .home-passion-heading { display: grid; grid-template-columns: 48% 52%; align-items: end; padding-bottom: 90px; }
@@ -400,9 +423,11 @@ button { cursor: pointer; }
 
 @media (max-width: 1024px) {
   .home-one-hero { min-height: 620px; margin-top: 0; }
-  /* Height tracks the SVG ratio (852x585) so the circle fills the box; the copy
-     then starts ~17% down it, matching the desktop composition. Note padding-top
-     percentages resolve against the PARENT width, not this element. */
+  .home-one-media { inset: 0; }
+  .home-one-video-toggle { top: 40px; right: 16px; }
+  /* Height tracks the SVG ratio (852x585) so the frame's arcs sit around the copy;
+     the copy then starts ~17% down it, matching the desktop composition. Note
+     padding-top percentages resolve against the PARENT width, not this element. */
   .home-one-floral { width: 95vw; height: calc(95vw / 1.4564); padding-top: 12.5%; }
   .home-one-title p { font-size: 30px; }
   .home-one-title strong { font-size: 50px; }
@@ -428,12 +453,11 @@ button { cursor: pointer; }
 }
 
 @media (max-width: 767px) {
-  .home-one-hero { min-height: 590px; background-position: 62% center; }
-  /* The floral panel is , so its white circle renders
-     at width/1.4564 (the SVG is 852x585) anchored to the bottom. At 470px tall and
-     110vw wide that circle only filled the lower ~294px, leaving the headline
-     sitting on the bare photo. Tie the box height to the image ratio so the
-     backdrop covers the copy, as it already does from 768 up. */
+  .home-one-hero { min-height: 590px; }
+  .home-one-video-toggle { right: 12px; }
+  /* The floral panel's artwork renders at width/1.4564 (the SVG is 852x585)
+     anchored to the bottom. Tie the box height to that ratio so the copy sits
+     between the frame's arcs, as it already does from 768 up. */
   .home-one-floral { width: 155vw; height: calc(155vw / 1.4564); min-height: 0; bottom: 18px; padding-top: 19%; }
   .home-one-bird { min-width: 42px; }
   .home-one-title p, .home-one-title strong { margin: 0; font-size: 6.7vw; line-height: 1.5; }

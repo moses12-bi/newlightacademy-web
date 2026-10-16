@@ -48,6 +48,7 @@ provenance for an icon set, which is a code comment rather than anything a visit
 | `src/app/globals.css` | Design tokens in `@theme static`. Change colours here, not in components. |
 | `brand/` | Source artwork: crest, badge variants, tab icon, fox. The asset scripts read from here. |
 | `scripts/make-brand-assets.cjs` | Regenerates the header logo and the favicon/apple-icon from `brand/`. |
+| `scripts/encode-hero-video.cjs` | Makes the home page's background video from the school's film: wide and phone versions in H.264 and AV1 (`public/videos/`, names carry a content hash and are cached for a year), the list the component reads (`src/components/sections/hero-video.json`) and the still shown before it plays. Needs ffmpeg; the comment at the top says what it trims and why. |
 | `scripts/make-fox.cjs` | Regenerates the fox mascot. **Keeps the intrinsic box at 157×145** — several slots size it with `w-auto`, which resolves against intrinsic size, so any other dimensions resize the mascot site-wide. |
 
 ## Staff portal (`/admin`)

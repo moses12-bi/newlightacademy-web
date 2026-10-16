@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 import HomeExperience from "@/components/sections/HomeExperience";
+import HomeHeroVideo from "@/components/sections/HomeHeroVideo";
 import Button from "@/components/ui/Button";
 import Container from "@/components/ui/Container";
 import ShapeDivider from "@/components/ui/ShapeDivider";
@@ -33,6 +34,7 @@ export default function HomePage() {
   return (
     <>
       <section className="home-one-hero">
+        <HomeHeroVideo />
         <ShapeDivider position="top" />
         <ShapeDivider position="bottom" />
         <div className="home-one-hero-shade" />

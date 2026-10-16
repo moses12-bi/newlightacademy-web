@@ -54,6 +54,15 @@ export function PlayIcon(props: IconProps): React.JSX.Element {
   );
 }
 
+export function PauseIcon(props: IconProps): React.JSX.Element {
+  return (
+    <svg viewBox="0 0 24 24" width={24} height={24} fill="currentColor" aria-hidden="true" {...props}>
+      <rect x="6" y="4.5" width="4" height="15" rx="1" />
+      <rect x="14" y="4.5" width="4" height="15" rx="1" />
+    </svg>
+  );
+}
+
 export function MenuIcon(props: IconProps): React.JSX.Element {
   return (
     <svg

@@ -10,6 +10,13 @@ const nextConfig: NextConfig = {
        src/lib/cloudinary.ts builds these URLs; this entry is what allows them. */
     remotePatterns: [new URL('https://res.cloudinary.com/**')],
   },
+  /* The home page's background videos carry a hash of their content in their
+     names (scripts/encode-hero-video.cjs), so browsers may keep them for good.
+     Without this, public/ files are revalidated on every visit, and every deploy
+     gives them a new ETag, so returning visitors downloaded them again. */
+  async headers() {
+    return [{ source: '/videos/:path*', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] }];
+  },
   /* Each class once had a page of its own; they are now one Programs page.
      The old addresses stay alive for bookmarks and search results: 308s to
      the class's card on /programs (the #ids are on AgeCards). The two pages

@@ -1,0 +1,22 @@
+{
+  "wide": {
+    "av1": {
+      "src": "/videos/home-hero-wide-av1.cb4999f1.mp4",
+      "type": "video/mp4; codecs=\"av01.0.04M.08\""
+    },
+    "h264": {
+      "src": "/videos/home-hero-wide.0ff86545.mp4",
+      "type": "video/mp4"
+    }
+  },
+  "square": {
+    "av1": {
+      "src": "/videos/home-hero-square-av1.c47f6a61.mp4",
+      "type": "video/mp4; codecs=\"av01.0.04M.08\""
+    },
+    "h264": {
+      "src": "/videos/home-hero-square.e0523f75.mp4",
+      "type": "video/mp4"
+    }
+  }
+}
