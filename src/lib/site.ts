@@ -50,7 +50,7 @@ export interface SiteInfo {
 }
 
 /**
- * The header and the mobile menu print the number as `+250 788 307 542`; the
+ * The header and the mobile menu print the number as `+250 788 317 824`; the
  * footer and two page bands bracket the country code. Derive the second form so
  * both stay tied to one value.
  */
@@ -65,12 +65,13 @@ export const site: SiteInfo = {
   tagline: "The Home of Happiness for Your Children",
   motto: "The Lord Is My Shepherd",
 
-  /* Contact details as the school itself publishes them: the number and address
-     below are the ones carried on its own Instagram profile and in its entry in
-     the national register of accredited schools. Blank any line the school asks
-     us not to publish — every consumer already hides an empty field. */
-  phone: "+250 788 307 542",
-  phoneHref: "tel:+250788307542",
+  /* Contact details as the school publishes them. The number is the one the
+     school gave for the site in December 2026 (it replaced +250 788 307 542);
+     the address is the one carried on the school's Instagram profile and in its
+     entry in the national register of accredited schools. Blank any line the
+     school asks us not to publish — every consumer already hides an empty field. */
+  phone: "+250 788 317 824",
+  phoneHref: "tel:+250788317824",
   email: "newlightacademy291@gmail.com",
   /* Two lines, as the footer block was built for. The street comes from the
      school's address as supplied; `plusCode` below decodes to 6GCG34Q6+832 =

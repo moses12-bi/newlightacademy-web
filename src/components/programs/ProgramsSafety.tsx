@@ -46,10 +46,10 @@ export default function ProgramsSafety() {
             data-fx-devices="desktop"
           >
             <Image
-              src="/images/programs/safety.webp"
-              alt="Children in school T-shirts sitting together in the seats of a bus"
-              width={1400}
-              height={1120}
+              src="/images/programs/safety-swings.webp"
+              alt="A laughing boy in a green shirt rides a yellow swing while other young children play around him and a teacher in a white coat walks towards them"
+              width={1040}
+              height={832}
               sizes="(min-width: 1025px) 50vw, 100vw"
               className="program-photo"
             />

@@ -4,11 +4,14 @@ import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { site } from "@/lib/site";
 
+/* `alt` describes only what is visibly in each photo. The first and third are
+   the school's November 2026 photographs, cropped for this panel by
+   scripts/process-slots.cjs. */
 const features = [
-  { title: "A Caring Environment", text: "Children are welcomed warmly, known by name and encouraged to settle in happily from their very first day.", image: "/images/school/nursery-group-small.jpg" },
-  { title: "Christian Values", text: `Our crest carries the motto “${site.motto}”. Faith, kindness and good character shape the way we treat one another.`, image: "/images/school/nursery-graduation-gowns.jpg" },
-  { title: "National Curriculum", text: "We follow the Rwanda national curriculum from Baby Class through P6, preparing pupils for the Primary Leaving Examination.", image: "/images/school/pupils-with-certificates.jpg" },
-  { title: "An Inclusive School", text: "We are accredited by NESA, and we work to give every learner an inclusive education in which each child can take part.", image: "/images/school/primary-pupils-group.jpg" },
+  { title: "A Caring Environment", text: "Children are welcomed warmly, known by name and encouraged to settle in happily from their very first day.", image: "/images/school/smiling-teacher-at-the-swings.webp", alt: "A smiling teacher in a white coat stands behind a boy on a swing, while a boy in a yellow shirt watches and other children play nearby" },
+  { title: "Christian Values", text: `Our crest carries the motto “${site.motto}”. Faith, kindness and good character shape the way we treat one another.`, image: "/images/school/nursery-graduation-gowns.jpg", alt: "Nursery pupils in blue and gold graduation gowns and caps" },
+  { title: "National Curriculum", text: "We follow the Rwanda national curriculum from Baby Class through P6, preparing pupils for the Primary Leaving Examination.", image: "/images/school/laptop-lesson-two-teachers.webp", alt: "Pupils in yellow, green and red shirts work at laptops on wooden desks, while one teacher in a white coat watches and another bends to help a pupil" },
+  { title: "An Inclusive School", text: "We are accredited by NESA, and we work to give every learner an inclusive education in which each child can take part.", image: "/images/school/primary-pupils-group.jpg", alt: "Primary pupils in uniform standing together outdoors" },
 ] as const;
 
 export default function HomeExperience() {
@@ -99,7 +102,7 @@ export default function HomeExperience() {
         aria-labelledby={tabId(active)}
         className="home-feature-panel"
       >
-        <Image key={features[active].image} src={features[active].image} alt="Children learning and playing" width={1300} height={800} sizes="(min-width: 1025px) 58vw, 100vw" className="home-feature-image" />
+        <Image key={features[active].image} src={features[active].image} alt={features[active].alt} width={1300} height={800} sizes="(min-width: 1025px) 58vw, 100vw" className="home-feature-image" />
         <div className="home-feature-caption"><h3>{features[active].title}</h3><p>{features[active].text}</p></div>
       </div>
     </div>

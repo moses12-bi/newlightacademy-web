@@ -16,7 +16,7 @@ export const SOCIAL_NETWORKS: { icon: SocialIcon; label: string; placeholder: st
 
 const KEY = "site_details";
 
-/** `+250 788 307 542` → `tel:+250788307542`; empty stays empty. */
+/** `+250 788 317 824` → `tel:+250788317824`; empty stays empty. */
 export function phoneHref(phone: string): string {
   const digits = phone.replace(/[^\d+]/g, "");
   return digits ? `tel:${digits}` : "";

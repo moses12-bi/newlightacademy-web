@@ -1,13 +1,13 @@
 /**
  * Builds the Programs page images from the school's own photographs.
  *
- *   node scripts/process-programs.cjs
+ *   node scripts/process-programs.cjs            (ONLY=safety-swings limits a run)
  *
- * Source: the "new light" folder of photographs supplied by the school. Each
- * job cuts a window out of the source frame (fractions x, y, w, h) shaped for
- * the slot it fills, then scales it down to the slot's display size at 2x.
- * Nothing is upscaled: a window smaller than the target keeps its own
- * resolution.
+ * Source: the "new light" folder of photographs supplied by the school, and
+ * one from its November 2026 batch (NEW_PICS). Each job cuts a window out of
+ * the source frame (fractions x, y, w, h) shaped for the slot it fills, then
+ * scales it down to the slot's display size at 2x. Nothing is upscaled: a
+ * window smaller than the target keeps its own resolution.
  *
  * Output goes to public/images/programs/ as WebP.
  */
@@ -16,6 +16,8 @@ const path = require("node:path");
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 
 const SRC = process.env.PROGRAMS_SRC || "C:/Users/moses/Downloads/new light";
+/* The school's November 2026 batch: WhatsApp copies, 1080px on the long edge. */
+const NEW_PICS = process.env.NEW_PICS_SRC || "C:/Users/moses/Downloads/newlight new pics";
 const OUT = path.join(__dirname, "..", "public", "images", "programs");
 
 /**
@@ -70,8 +72,17 @@ const JOBS = [
   { from: "KARISIMBI im(32).jpg.jpeg", to: "primary-school", crop: { x: 0, y: 0.06, w: 0.86, h: 0.7955 }, maxW: 1300 },
   /* A game on the court, for the fees band (2.17:1). */
   { from: "KARISIMBI im(28).jpg.jpeg", to: "tuition", crop: { x: 0, y: 0.14, w: 1, h: 0.6913 }, maxW: 1400 },
-  /* Children seated on the school bus, for health and safety (5:4). */
-  { from: "KARISIMBI im(13).jpg.jpeg", to: "safety", crop: { x: 0.04, y: 0, w: 0.8317, h: 1 }, maxW: 1400 },
+  /* Health and safety (5:4): a boy laughing on the swings, with a teacher in a
+     white coat among the children ("in the classroom and at play"). It
+     replaced children seated on the bus, which made a second bus photo on the
+     page after hero-2. 40px come off the left, so the teacher at the right
+     edge stays whole. */
+  {
+    from: path.join(NEW_PICS, "WhatsApp Image 2026-11-02 at 6.05.45 PM (1).jpeg"),
+    to: "safety-swings",
+    crop: { x: 0.037, y: 0.0012, w: 0.963, h: 0.9976 },
+    maxW: 1400,
+  },
 ];
 
 (async () => {
@@ -79,8 +90,11 @@ const JOBS = [
   const browser = await chromium.launch({ headless: true, channel: "msedge" });
   const page = await browser.newPage();
 
+  const only = process.env.ONLY ? process.env.ONLY.split(",") : null;
   for (const job of JOBS) {
-    const file = path.join(SRC, job.from);
+    if (only && !only.includes(job.to)) continue;
+    /* resolve, not join: a job may name a file outside SRC by its full path. */
+    const file = path.resolve(SRC, job.from);
     if (!fs.existsSync(file)) {
       console.error(`  ! missing ${job.from}`);
       process.exitCode = 1;

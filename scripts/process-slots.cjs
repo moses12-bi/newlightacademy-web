@@ -1,6 +1,7 @@
 /**
- * Builds the single-photo slots outside /programs and /our-teachers (About,
- * Paying School Fees, Pupil Handbook) from the school's own photographs.
+ * Builds the single-photo slots outside /programs and /our-teachers (the home
+ * page's feature tabs, About, Paying School Fees, Pupil Handbook) from the
+ * school's own photographs.
  *
  *   node scripts/process-slots.cjs            (ONLY=graduates limits a run)
  *
@@ -16,6 +17,10 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const ARCHIVE = process.env.PHOTO_ARCHIVE || "C:/Users/moses/Downloads/school_theme/newlight-accademy_images";
 /* The "new light" folder: the school's second batch of photographs. */
 const NEW_LIGHT = process.env.NEW_LIGHT_SRC || "C:/Users/moses/Downloads/new light";
+/* The third batch (November 2026): seven photographs of everyday school life,
+   received as WhatsApp copies, so 1080px on the long edge. Fine for slots up to
+   about 700 CSS px wide; anything larger needs the photographer's originals. */
+const NEW_PICS = process.env.NEW_PICS_SRC || "C:/Users/moses/Downloads/newlight new pics";
 const OUT = path.join(__dirname, "..", "public", "images", "school");
 
 const JOBS = [
@@ -67,6 +72,55 @@ const JOBS = [
     to: "line-up-by-the-murals",
     crop: { x: 0, y: 0.1, w: 1, h: 0.8266 },
     maxW: 1800,
+  },
+  /* Home, the feature tabs (HomeExperience.tsx). The panel is a CSS box that
+     the photo covers, centred — 806x500 on a desktop, 350x430 (portrait) on a
+     phone — and the caption card covers its lower third (from 64-68% down), so
+     the people have to sit in the upper part of what shows. The full width is
+     always kept, because a phone shows only the middle of it — and any cut
+     from the top makes the frame wider, which narrows that middle further.
+     "A Caring Environment": a smiling teacher behind a boy on the swings. A
+     fifth comes off the top (sky), which lifts her face to about 40% of the
+     panel's height and keeps the top bar of the swings. */
+  {
+    from: path.join(NEW_PICS, "WhatsApp Image 2026-11-02 at 6.05.45 PM (2).jpeg"),
+    to: "smiling-teacher-at-the-swings",
+    crop: { x: 0, y: 0.2, w: 1, h: 0.8 },
+    maxW: 1080,
+  },
+  /* "National Curriculum": a lesson at the laptops, two teachers helping. The
+     whole frame: the class and both teachers already sit above the caption,
+     and the phone's window (x 0.19-0.81) then keeps the whole head of the
+     teacher bending in at the right; any cut from the top would clip it. */
+  {
+    from: path.join(NEW_PICS, "WhatsApp Image 2026-11-02 at 6.05.45 PM.jpeg"),
+    to: "laptop-lesson-two-teachers",
+    crop: { x: 0, y: 0, w: 1, h: 1 },
+    maxW: 1080,
+  },
+  /* Home, the class cards ("Ages — we meet children where they are."), a
+     1.3:1 box at every width. They run from the youngest children to the
+     oldest pupils.
+     Middle Class: the youngest children in the set, at a lesson with paper
+     mouths in front of the word chart. The portrait frame is cut to exactly
+     1.3:1 from the top left, keeping the teacher's face, the chart and the boy
+     reaching out, and ending above the children lower in the frame rather
+     than across their faces. */
+  {
+    from: path.join(NEW_PICS, "WhatsApp Image 2026-11-02 at 6.05.46 PM.jpeg"),
+    to: "lesson-with-paper-mouths",
+    crop: { x: 0, y: 0, w: 0.9478, h: 0.6204 },
+    maxW: 1080,
+  },
+  /* Primary: older pupils with school bags queuing for the minibus. Cut to
+     exactly 1.3:1 from the bus's front (x 64px) to x 1000px: the bus door, the
+     adult at it and the queue up to the girl in red, ending just before the
+     next boy's face rather than on a sliver of it. */
+  {
+    from: path.join(NEW_PICS, "WhatsApp Image 2026-11-02 at 6.05.46 PM (1).jpeg"),
+    to: "pupils-queue-for-the-minibus",
+    crop: { x: 0.0593, y: 0, w: 0.8667, h: 1 },
+    maxW: 1080,
   },
 ];
 
