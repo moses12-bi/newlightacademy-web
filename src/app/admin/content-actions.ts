@@ -8,12 +8,18 @@
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 
-import { heroVideoRenditions } from "@/components/content/video";
+import { heroVideoFiles, heroVideoRenditions } from "@/components/content/video";
 import { pageById } from "@/content/pages";
 import { requireUser } from "@/lib/server/auth";
 import { logActivity } from "@/lib/server/db";
 import { cloudinaryCloud } from "@/lib/server/media";
-import { parseSection, saveSection, sectionVersion, type SectionSaveResult } from "@/lib/server/page-content";
+import { parseSection, saveSection, sectionVersion, storedEdits, type SectionSaveResult } from "@/lib/server/page-content";
+
+interface SavedVideo {
+  src: string;
+  width: number;
+  height: number;
+}
 
 const result = (ok: boolean, message: string): SectionSaveResult => ({ ok, message, at: Date.now() });
 
@@ -40,6 +46,24 @@ export async function savePageSectionAction(_prev: SectionSaveResult | null, for
   const parsed = parseSection(page, section, form, cloudinaryCloud());
   if (!parsed.ok) return result(false, parsed.error);
 
+  /* Background videos in this section, and which of them are new uploads. */
+  const before = storedEdits(page.id);
+  const videos = Object.entries(section.fields)
+    .filter(([, field]) => field.type === "video")
+    .map(([key, field]) => ({ key, label: field.label, value: parsed.values[key] as Partial<SavedVideo> | null }))
+    .filter((entry): entry is { key: string; label: string; value: SavedVideo } => !!entry.value?.src);
+  for (const video of videos) {
+    const stored = before[`${section.id}.${video.key}`] as Partial<SavedVideo> | undefined;
+    if (stored?.src === video.value.src) continue;
+    const refusal = await cloudinaryRefuses(heroVideoFiles(video.value.src, video.value.width, video.value.height).still);
+    if (refusal) {
+      return result(
+        false,
+        `${video.label}: the website cannot use this video (Cloudinary says: ${refusal}). It is most likely too large: use a shorter clip of at most 40 MB, filmed in HD rather than 4K.`,
+      );
+    }
+  }
+
   saveSection(page, section, parsed.values);
   logActivity(user.id, "edited website content", `${page.title} › ${section.title}`);
   /* The whole site: a page's words can also appear elsewhere (the class photos on
@@ -48,13 +72,28 @@ export async function savePageSectionAction(_prev: SectionSaveResult | null, for
 
   /* An uploaded background video: ask Cloudinary for every version the page
      plays, after the reply, so they are made before the first visitor comes. */
-  const videos = Object.entries(section.fields)
-    .filter(([, field]) => field.type === "video")
-    .map(([key]) => (parsed.values[key] as { src?: string } | null)?.src)
-    .filter((src): src is string => !!src);
-  if (videos.length) after(() => prepareVideos(videos.flatMap(heroVideoRenditions)));
+  if (videos.length) {
+    after(() => prepareVideos(videos.flatMap(({ value }) => heroVideoRenditions(value.src, value.width, value.height))));
+  }
 
   return result(true, "Saved. The website shows it now.");
+}
+
+/**
+ * Whether Cloudinary refuses to make a rendition of an upload — above all a
+ * video too large to prepare on request (its free plan's limit is 40 MB). Its
+ * reason, or null when it is made, still being made (423), or the check itself
+ * could not be done: a save is only refused for a clear refusal.
+ */
+async function cloudinaryRefuses(url: string): Promise<string | null> {
+  try {
+    const response = await fetch(url, { headers: { Range: "bytes=0-1023" }, signal: AbortSignal.timeout(30_000) });
+    await response.body?.cancel();
+    if (response.ok || response.status === 404 || response.status === 423) return null;
+    return response.headers.get("x-cld-error") || `error ${response.status}`;
+  } catch {
+    return null;
+  }
 }
 
 /** Requests the first kilobyte of each rendition; Cloudinary makes and keeps the whole file. */

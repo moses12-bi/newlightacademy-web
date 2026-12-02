@@ -11,6 +11,12 @@ import { itemInputName, type EditorField, type EditorVideo } from "@/lib/server/
 
 const watchLink = (id: string) => `https://www.youtube.com/watch?v=${id}`;
 
+/**
+ * The largest background video accepted: Cloudinary's free plan prepares videos
+ * of up to 40 MB as they are asked for, and refuses larger ones.
+ */
+const MAX_VIDEO_MB = 40;
+
 function rowsFor(text: string, min: number, max: number): number {
   const lines = text.split("\n").reduce((n, line) => n + Math.max(1, Math.ceil(line.length / 90)), 0);
   return Math.min(max, Math.max(min, lines + 1));
@@ -223,6 +229,8 @@ export default function FieldEditor({ entry }: { entry: EditorField }) {
             accept="video/*"
             initial={{ url: video.src, type: "video", width: video.width, height: video.height }}
             original={{ url: field.default.preview, width: field.default.width, height: field.default.height, type: "video" }}
+            purpose="video"
+            maxMB={MAX_VIDEO_MB}
             hint={field.hint}
           />
         </div>

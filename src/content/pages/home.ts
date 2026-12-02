@@ -16,7 +16,7 @@ export default definePage({
         video: {
           type: "video",
           label: "Background video",
-          hint: "Plays silently behind the words, on a loop; visitors can pause it. A short clip filmed across (landscape) works best: 10 to 30 seconds. The page crops it to fit, phones show a square from its middle, and any sound is taken out.",
+          hint: "Plays silently behind the words, on a loop; visitors can pause it. Film it with the phone held sideways, 10 to 30 seconds long, in HD rather than 4K: the file can be at most 40 MB. The page crops it to fit, phones show a square from its middle, and its sound is removed when it is uploaded.",
           default: { preview: heroFiles.wide.h264.src, width: 1280, height: 466 },
         },
         before: { type: "text", label: "Line above the large word", default: "The Home of" },

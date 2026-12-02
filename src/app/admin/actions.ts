@@ -126,6 +126,7 @@ function emailResetLink(token: string, user: User, sentBy: number | null = null)
       linkLine,
       "",
       "The link works once. If you did not ask for this, ignore this email: your password stays as it is.",
+      "Please do not reply to this email or forward it: the link in it opens your account.",
       "",
       `— ${site.name} staff portal`,
     ].join("\n");
@@ -151,6 +152,7 @@ function emailInvitation(token: string, user: User, from: User) {
       linkLine,
       "",
       `The link works once. After that, sign in at ${siteUrl()}/admin. If you were not expecting this email, ignore it.`,
+      "Please do not reply to this email or forward it: the link in it opens your account.",
       "",
       `— ${site.name} staff portal`,
     ].join("\n");

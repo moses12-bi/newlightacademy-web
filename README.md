@@ -87,8 +87,9 @@ roles existed are Administrators, and the portal will not remove or demote its l
 ### Connecting the networks
 
 - **Email** — the school's mail is on Hostinger: `smtp.hostinger.com`, port 465, the full email address as the user
-  and the mailbox's password. (Gmail would be `smtp.gmail.com`, port 465, with a Google App Password.) See
-  *Forgotten passwords* below about the Sent folder.
+  and the mailbox's password; leave "Send as" empty or set it to that same address (Hostinger refuses any other).
+  (Gmail would be `smtp.gmail.com`, port 465, with a Google App Password.) Send from a mailbox only Administrators
+  can open: see *Forgotten passwords* below.
 - **Facebook & Instagram** — a Meta app (Business type) with Facebook Login; register the redirect URI shown on the Accounts page,
   then "Connect". The Instagram account must be a Business/Creator account linked to the Page. Publishing to Pages you
   don't admin, or for other users, needs Meta App Review.
@@ -112,13 +113,13 @@ invitee uses the invitation or asks an Administrator to resend it.
   an Administrator can remove the account and add it again with a temporary password (Users).
 - The link is built from `SITE_URL` (Settings → Website, or the server's `.env`), never from the request.
 - The Email log keeps reset and invitation emails with the link left out, so no one else can read it there.
-  But if the mailbox the portal sends from keeps a copy of what it sends, anyone who can open it can use a reset
-  link during its hour or an invitation during its 7 days — and can ask for a reset link for any address on this
-  page — so they can sign in as any account, Administrators included. Gmail keeps every message it sends in Sent;
-  Hostinger, where the school's mail is, usually keeps no copy of mail sent over SMTP. Check once: send a test
-  email (Settings → Email) and look in that mailbox's Sent folder. If it is there, send from a mailbox only
-  Administrators can open. Either way keep "Deliver website enquiries to" (Settings → Email) on the office's
-  address: enquiries go there, and so do replies to email sent from the Email and Inbox pages.
+  But reset links (an hour) and invitations (7 days) come back to the mailbox the portal sends from: in replies,
+  in notices of emails that could not be delivered, and in Sent wherever the mailbox keeps a copy (Gmail does;
+  Hostinger, where the school's mail is, usually does not). Anyone who reads that mailbox can also ask this page
+  for a reset link for any address, so they could sign in as any account, Administrators included. **Send from a
+  mailbox only Administrators can open**, and keep "Deliver website enquiries to" (Settings → Email) on the
+  office's address: enquiries go there, and so do replies to email sent from the Email and Inbox pages. The
+  emails themselves ask people not to reply to or forward them.
 
 Public pages are prerendered and refreshed every five minutes, and immediately when staff change a page, the
 gallery, staff or school details — so those edits reach the site without a redeploy. The school's name and motto

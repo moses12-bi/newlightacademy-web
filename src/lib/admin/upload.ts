@@ -13,7 +13,7 @@ export interface UploadResult {
 export async function uploadToCloudinary(
   file: File,
   onProgress?: (percent: number) => void,
-  purpose: "media" | "gallery" = "media",
+  purpose: "media" | "gallery" | "video" = "media",
 ): Promise<UploadResult> {
   const signResponse = await fetch("/api/admin/upload-signature", {
     method: "POST",
@@ -29,6 +29,8 @@ export async function uploadToCloudinary(
   body.set("timestamp", String(sign.timestamp));
   body.set("folder", sign.folder);
   body.set("signature", sign.signature);
+  /* A background video: the signature covers stripping its sound as Cloudinary stores it. */
+  if (sign.transformation) body.set("transformation", sign.transformation);
 
   /* XHR rather than fetch, for upload progress on large files. */
   const result = await new Promise<{ secure_url: string; resource_type: string; width?: number; height?: number }>(

@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { fillImageProps, posterProps } from "@/components/content/image";
+import { heroVideoFiles } from "@/components/content/video";
 import { inline } from "@/components/content/text";
 import HomeExperience from "@/components/sections/HomeExperience";
 import HomeHeroVideo from "@/components/sections/HomeHeroVideo";
@@ -38,7 +39,7 @@ export default function HomePage() {
   return (
     <>
       <section className="home-one-hero">
-        <HomeHeroVideo upload={hero.video.replaced ? hero.video.src : undefined} />
+        <HomeHeroVideo uploaded={hero.video.replaced ? heroVideoFiles(hero.video.src, hero.video.width, hero.video.height) : undefined} />
         <ShapeDivider position="top" />
         <ShapeDivider position="bottom" />
         <div className="home-one-hero-shade" />

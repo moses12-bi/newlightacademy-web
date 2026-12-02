@@ -32,6 +32,8 @@ export default function MediaField({
   previewLabel = "How the blog card shows it",
   emptyHint = "No photo — press Save to keep it that way. The website shows the school crest in its place.",
   original,
+  purpose = "media",
+  maxMB,
 }: {
   name: string;
   label: string;
@@ -53,6 +55,10 @@ export default function MediaField({
    * offered only for an upload — the original is already framed by the page.
    */
   original?: { url: string; width: number; height: number; type?: "image" | "video" };
+  /** How Cloudinary files it (src/lib/server/media.ts): "video" is a background video, stored without sound. */
+  purpose?: "media" | "gallery" | "video";
+  /** The largest file the slot can use, in MB: anything bigger is refused before it uploads. */
+  maxMB?: number;
 }) {
   const [focusPoint, setFocusPoint] = useState(focus ?? "");
   const [value, setValue] = useState<MediaValue>(initial ?? { url: "", type: "none", width: 0, height: 0 });
@@ -77,10 +83,17 @@ export default function MediaField({
   };
 
   const upload = async (file: File) => {
+    if (maxMB && file.size > maxMB * 1024 * 1024) {
+      setError(
+        `This file is ${Math.ceil(file.size / (1024 * 1024))} MB; the website can use files of up to ${maxMB} MB. Use a shorter clip, or film in HD rather than 4K.`,
+      );
+      if (input.current) input.current.value = "";
+      return;
+    }
     setError("");
     setProgress(0);
     try {
-      update(await uploadToCloudinary(file, setProgress));
+      update(await uploadToCloudinary(file, setProgress, purpose));
     } catch (uploadError) {
       setError(uploadError instanceof Error ? uploadError.message : String(uploadError));
     } finally {

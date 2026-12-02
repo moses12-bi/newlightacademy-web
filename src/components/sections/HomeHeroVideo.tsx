@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { SyntheticEvent } from "react";
 
-import { heroVideoFiles } from "@/components/content/video";
+import type { HeroVideoFiles } from "@/components/content/video";
 import { PauseIcon, PlayIcon } from "@/components/ui/icons";
 
 import files from "./hero-video.json";
@@ -60,10 +60,11 @@ const WIDE = "(min-width: 591px)";
  *
  * scripts/encode-hero-video.cjs makes the files, the still and hero-video.json.
  * A video staff upload in the portal (Website pages › Home page) replaces them:
- * `upload` is its Cloudinary address, and Cloudinary serves the same two cuts
- * and the still (src/components/content/video.ts).
+ * `uploaded` is Cloudinary's two cuts of it and its still
+ * (src/components/content/video.ts). Should that still fail to load, the
+ * site's own still shows instead, so the hero is never left empty.
  */
-export default function HomeHeroVideo({ upload }: { upload?: string }) {
+export default function HomeHeroVideo({ uploaded }: { uploaded?: HeroVideoFiles }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   /* Null until the visitor uses the button; until then autoplayAllowed decides. */
   const [choice, setChoice] = useState<"play" | "pause" | null>(null);
@@ -71,6 +72,8 @@ export default function HomeHeroVideo({ upload }: { upload?: string }) {
   const [shown, setShown] = useState(false);
   /* No file could be played: the still stays, and the button goes. */
   const [failed, setFailed] = useState(false);
+  /* An uploaded video's still could not be loaded: show the site's own. */
+  const [stillFailed, setStillFailed] = useState(false);
   const autoplay = useSyncExternalStore(subscribeAutoplay, autoplayAllowed, () => false);
   /* In the server's HTML the button could do nothing, so it appears with the script. */
   const hydrated = useSyncExternalStore(subscribeNothing, () => true, () => false);
@@ -173,11 +176,23 @@ export default function HomeHeroVideo({ upload }: { upload?: string }) {
   };
 
   const label = playing ? "Pause the video" : "Play the video";
-  const uploaded = upload ? heroVideoFiles(upload) : null;
   return (
     <>
       <div className="home-one-media" aria-hidden="true">
-        <Image src={uploaded ? uploaded.still : poster} alt="" fill preload fetchPriority="high" sizes="1920px" className="home-one-poster" />
+        {uploaded && !stillFailed ? (
+          <Image
+            src={uploaded.still}
+            alt=""
+            fill
+            preload
+            fetchPriority="high"
+            sizes="1920px"
+            className="home-one-poster"
+            onError={() => setStillFailed(true)}
+          />
+        ) : (
+          <Image src={poster} alt="" fill preload fetchPriority="high" sizes="1920px" className="home-one-poster" />
+        )}
         <video
           ref={videoRef}
           className="home-one-video"

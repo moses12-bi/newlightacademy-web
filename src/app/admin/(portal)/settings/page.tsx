@@ -29,13 +29,13 @@ export default async function SettingsPage({ searchParams }: PageProps<"/admin/s
             <p className="adm-small adm-muted">{group.intro}</p>
             {group.id === "email" ? (
               <p className="adm-flash adm-flash--warn">
-                Password reset links (valid {RESET_LINK_MINUTES} minutes) and invitation links (valid {INVITE_LINK_DAYS}{" "}
-                days) sign in to an account, Administrators&apos; included. If the mailbox the portal sends from keeps a
-                copy of what it sends, anyone who can open that mailbox could use them. Gmail keeps every message in
-                Sent; Hostinger usually keeps no copy of mail sent this way. Send a test email below, then look in that
-                mailbox&apos;s Sent folder: if the test is there, send from a mailbox only Administrators can open. Keep
-                “Deliver website enquiries to” on the office&apos;s address either way: enquiries go there, and so do
-                replies to email sent from the Email and Inbox pages.
+                Send from a mailbox only Administrators can open. Password reset links (valid {RESET_LINK_MINUTES}{" "}
+                minutes) and invitation links (valid {INVITE_LINK_DAYS} days) open an account, Administrators&apos;
+                included, and they come back to the sending mailbox: in replies, in notices of emails that could not be
+                delivered, and in Sent wherever the mailbox keeps a copy (Gmail does; Hostinger usually does not). Anyone
+                who reads that mailbox could also ask the sign-in page for a reset link for anyone&apos;s address. Keep
+                “Deliver website enquiries to” on the office&apos;s address: enquiries go there, and so do replies to
+                email sent from the Email and Inbox pages.
               </p>
             ) : null}
             <form action={saveSettingsAction} className="adm-form">
