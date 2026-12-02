@@ -1,8 +1,9 @@
 "use client";
 
-import { startTransition, useActionState } from "react";
+import { startTransition, useActionState, useCallback } from "react";
 import type { FormEvent, ReactNode } from "react";
 
+import { STALE_PAGE, unlessStale } from "@/components/admin/stale-page";
 import { useHydrated } from "@/components/admin/useHydrated";
 
 export type FormAction = (previous: string | null, form: FormData) => Promise<string | null>;
@@ -17,6 +18,9 @@ export type FormAction = (previous: string | null, form: FormData) => Promise<st
  * browser would send the form itself — as a GET, with everything typed (a
  * password, a whole page of text) in the address bar. So the form says
  * method="post" and the submit button waits for hydration.
+ *
+ * A page opened before the portal was updated cannot run its action any more:
+ * the form says so instead of failing (stale-page.ts).
  */
 export default function ActionForm({
   action,
@@ -35,7 +39,11 @@ export default function ActionForm({
   extraButtons?: ReactNode;
   confirm?: string;
 }) {
-  const [error, formAction, pending] = useActionState(action, null);
+  const run = useCallback(
+    (previous: string | null, form: FormData) => unlessStale(() => action(previous, form), () => STALE_PAGE),
+    [action],
+  );
+  const [error, formAction, pending] = useActionState(run, null);
   const hydrated = useHydrated();
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {

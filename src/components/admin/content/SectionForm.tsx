@@ -1,8 +1,9 @@
 "use client";
 
-import { Fragment, startTransition, useActionState, useState } from "react";
+import { Fragment, startTransition, useActionState, useCallback, useState } from "react";
 import type { FormEvent, KeyboardEvent, ReactNode } from "react";
 
+import { STALE_PAGE, unlessStale } from "@/components/admin/stale-page";
 import { useHydrated } from "@/components/admin/useHydrated";
 import type { SectionSaveResult } from "@/lib/server/page-content";
 
@@ -23,6 +24,8 @@ const ONE_LINE = new Set(["text", "email", "url", "tel", "search", "number"]);
  * - Until the page's script has loaded, the button stays disabled: the form
  *   would otherwise be sent by the browser itself (method="post" keeps it out
  *   of the address bar even then).
+ * - A page opened before the portal was updated cannot save: it says so, and
+ *   what was typed stays on screen (stale-page.ts).
  */
 export default function SectionForm({
   action,
@@ -37,7 +40,15 @@ export default function SectionForm({
   version: string;
   children: ReactNode;
 }) {
-  const [result, formAction, pending] = useActionState(action, null);
+  const save = useCallback(
+    (previous: SectionSaveResult | null, form: FormData) =>
+      unlessStale(
+        () => action(previous, form),
+        (): SectionSaveResult => ({ ok: false, message: STALE_PAGE, at: Date.now() }),
+      ),
+    [action],
+  );
+  const [result, formAction, pending] = useActionState(save, null);
   const [waiting, setWaiting] = useState(false);
   const hydrated = useHydrated();
 

@@ -2,12 +2,16 @@
 
 import { startTransition, useActionState } from "react";
 
+import { STALE_SIGN_IN_PAGE, unlessStale } from "@/components/admin/stale-page";
 import { useHydrated } from "@/components/admin/useHydrated";
 
 import { loginAction } from "../actions";
 
+/* A page opened before the portal was updated cannot run the action: say so instead of failing. */
+const signIn = (previous: string | null, form: FormData) => unlessStale(() => loginAction(previous, form), () => STALE_SIGN_IN_PAGE);
+
 export default function LoginForm({ next }: { next: string }) {
-  const [error, action, pending] = useActionState(loginAction, null);
+  const [error, action, pending] = useActionState(signIn, null);
   const hydrated = useHydrated();
   return (
     /* onSubmit rather than `action`, so a failed attempt does not clear the email.

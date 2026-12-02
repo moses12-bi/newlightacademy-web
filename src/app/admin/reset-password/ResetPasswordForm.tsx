@@ -2,12 +2,17 @@
 
 import { startTransition, useActionState } from "react";
 
+import { STALE_SIGN_IN_PAGE, unlessStale } from "@/components/admin/stale-page";
 import { useHydrated } from "@/components/admin/useHydrated";
 
 import { resetPasswordAction } from "../actions";
 
+/* A page opened before the portal was updated cannot run the action: say so instead of failing. */
+const setPassword = (previous: string | null, form: FormData) =>
+  unlessStale(() => resetPasswordAction(previous, form), () => STALE_SIGN_IN_PAGE);
+
 export default function ResetPasswordForm({ token, email }: { token: string; email: string }) {
-  const [error, action, pending] = useActionState(resetPasswordAction, null);
+  const [error, action, pending] = useActionState(setPassword, null);
   const hydrated = useHydrated();
   return (
     /* onSubmit rather than `action`, so a rejected attempt keeps what was typed.
