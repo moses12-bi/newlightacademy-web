@@ -51,7 +51,7 @@ function StaffFields({ member }: { member?: StaffRow }) {
 }
 
 export default async function StaffAdmin({ searchParams }: PageProps<"/admin/staff">) {
-  await requireUser();
+  const me = await requireUser();
   const params = await searchParams;
   const staff = listStaff();
   const others = staff.filter((member) => !member.is_head);
@@ -70,8 +70,15 @@ export default async function StaffAdmin({ searchParams }: PageProps<"/admin/sta
       <Flash ok={params.ok} error={params.error} />
       {!mediaConfigured() ? (
         <p className="adm-flash adm-flash--warn">
-          New portraits need Cloudinary — add it under <Link href="/admin/settings#cloudinary">Settings → Integrations</Link>. Names and
-          roles can be edited without it.
+          {me.role === "admin" ? (
+            <>
+              New portraits need Cloudinary — add it under{" "}
+              <Link href="/admin/settings#cloudinary">Settings → Integrations</Link>.
+            </>
+          ) : (
+            "New portraits need Cloudinary. Ask an Administrator to set it up."
+          )}{" "}
+          Names and roles can be edited without it.
         </p>
       ) : null}
 

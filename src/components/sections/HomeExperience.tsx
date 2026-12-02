@@ -2,19 +2,33 @@
 
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
+
+import { imageProps } from "@/components/content/image";
+import { inline } from "@/components/content/text";
+import type { ContentImage } from "@/lib/content/schema";
 import { site } from "@/lib/site";
 
-/* `alt` describes only what is visibly in each photo. The first and third are
-   the school's November 2026 photographs, cropped for this panel by
-   scripts/process-slots.cjs. */
-const features = [
-  { title: "A Caring Environment", text: "Children are welcomed warmly, known by name and encouraged to settle in happily from their very first day.", image: "/images/school/smiling-teacher-at-the-swings.webp", alt: "A smiling teacher in a white coat stands behind a boy on a swing, while a boy in a yellow shirt watches and other children play nearby" },
-  { title: "Christian Values", text: `Our crest carries the motto “${site.motto}”. Faith, kindness and good character shape the way we treat one another.`, image: "/images/school/nursery-graduation-gowns.jpg", alt: "Nursery pupils in blue and gold graduation gowns and caps" },
-  { title: "National Curriculum", text: "We follow the Rwanda national curriculum from Baby Class through P6, preparing pupils for the Primary Leaving Examination.", image: "/images/school/laptop-lesson-two-teachers.webp", alt: "Pupils in yellow, green and red shirts work at laptops on wooden desks, while one teacher in a white coat watches and another bends to help a pupil" },
-  { title: "An Inclusive School", text: "We are accredited by NESA, and we work to give every learner an inclusive education in which each child can take part.", image: "/images/school/primary-pupils-group.jpg", alt: "Primary pupils in uniform standing together outdoors" },
-] as const;
+/** One tab: its title, the text in the box over its photo, and the photo. */
+export interface HomeFeature {
+  title: string;
+  text: string;
+  photo: ContentImage;
+}
 
-export default function HomeExperience() {
+/**
+ * The page passes the tabs and the pause button's words in because they are
+ * editable in the portal (src/content/pages/home.ts), and only the server can
+ * read the edits.
+ */
+export interface HomeExperienceProps {
+  features: readonly HomeFeature[];
+  /** The button's words while the tabs move on by themselves. */
+  pauseLabel: string;
+  /** Its words once it has paused them. */
+  playLabel: string;
+}
+
+export default function HomeExperience({ features, pauseLabel, playLabel }: HomeExperienceProps) {
   const [active, setActive] = useState(0);
   /* The rotation is auto-updating content, so it needs a way to stop it
      (WCAG 2.2.2). It also holds while the pointer or the keyboard is inside the
@@ -31,7 +45,7 @@ export default function HomeExperience() {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const timer = window.setInterval(() => setActive((current) => (current + 1) % features.length), 5000);
     return () => window.clearInterval(timer);
-  }, [paused, held, active]);
+  }, [paused, held, active, features.length]);
 
   /* Roving tabindex: only the selected tab is a tab stop, and the arrow keys
      move between them — the behaviour role="tablist" promises. */
@@ -40,7 +54,7 @@ export default function HomeExperience() {
     setActive(next);
     const buttons = tabsRef.current?.querySelectorAll<HTMLButtonElement>("[role='tab']");
     buttons?.[next]?.focus();
-  }, []);
+  }, [features.length]);
 
   const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (event.key === "ArrowRight" || event.key === "ArrowDown") {
@@ -76,7 +90,7 @@ export default function HomeExperience() {
         >
           {features.map((feature, index) => (
             <button
-              key={feature.title}
+              key={index}
               id={tabId(index)}
               type="button"
               role="tab"
@@ -92,7 +106,7 @@ export default function HomeExperience() {
           ))}
         </div>
         <button type="button" className="home-tabs-pause" onClick={() => setPaused((value) => !value)}>
-          {paused ? "Play the slideshow" : "Pause the slideshow"}
+          {paused ? playLabel : pauseLabel}
         </button>
       </div>
       <div
@@ -102,8 +116,8 @@ export default function HomeExperience() {
         aria-labelledby={tabId(active)}
         className="home-feature-panel"
       >
-        <Image key={features[active].image} src={features[active].image} alt={features[active].alt} width={1300} height={800} sizes="(min-width: 1025px) 58vw, 100vw" className="home-feature-image" />
-        <div className="home-feature-caption"><h3>{features[active].title}</h3><p>{features[active].text}</p></div>
+        <Image key={features[active].photo.src} {...imageProps(features[active].photo)} alt={features[active].photo.alt} sizes="(min-width: 1025px) 58vw, 100vw" className="home-feature-image" />
+        <div className="home-feature-caption"><h3>{features[active].title}</h3><p>{inline(features[active].text)}</p></div>
       </div>
     </div>
   );

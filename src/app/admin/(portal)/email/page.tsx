@@ -14,7 +14,7 @@ import { requireUser } from "@/lib/server/auth";
 export const metadata = { title: "Email" };
 
 export default async function EmailPage({ searchParams }: PageProps<"/admin/email">) {
-  await requireUser();
+  const me = await requireUser();
   const params = await searchParams;
   const ready = mailConfigured();
   const sent = listSentEmails();
@@ -30,7 +30,14 @@ export default async function EmailPage({ searchParams }: PageProps<"/admin/emai
       <Flash ok={params.ok} error={params.error} />
       {!ready ? (
         <p className="adm-flash adm-flash--warn">
-          Outgoing email is not set up. Add the SMTP details under <Link href="/admin/settings#email">Settings → Email</Link>.
+          {me.role === "admin" ? (
+            <>
+              Outgoing email is not set up. Add the SMTP details under{" "}
+              <Link href="/admin/settings#email">Settings → Email</Link>.
+            </>
+          ) : (
+            "Outgoing email is not set up yet. Ask an Administrator to set it up."
+          )}
         </p>
       ) : null}
 

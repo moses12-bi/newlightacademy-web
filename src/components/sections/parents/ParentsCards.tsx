@@ -1,20 +1,24 @@
 import Image from "next/image";
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties } from "react";
 
+import { inline } from "@/components/content/text";
 import Container from "@/components/ui/Container";
 import FlipBox from "@/components/ui/FlipBox";
 import type { FlipBoxHeights, FlipBoxProps } from "@/components/ui/FlipBox";
-import { site } from "@/lib/site";
+import parents from "@/content/pages/parents";
+import type { PageValues } from "@/lib/content/schema";
+import { pageContent } from "@/lib/server/page-content";
 
+/** A card's words, editable in the portal (src/content/pages/parents.ts, section `cards`). */
+type CardWords = PageValues<typeof parents>["cards"]["cards"][number];
+
+/** A card's place and look. Its words come from the portal, in the same order. */
 interface FlipCard {
   /** Front-face padding variant, from each widget's overlay padding. */
   pad: string;
-  title: string;
-  description: ReactNode;
-  /** The whole back face is a link in the save; the label is its button text. */
-  action?: { label: string; href: string };
-  /** Kept when the saved target is a file the capture does not contain. */
-  actionText?: string;
+  /** The whole back face is a link in the save; this is where its button goes.
+      Without one, the back shows the card's button text as plain words. */
+  href?: string;
   effect: NonNullable<FlipBoxProps["effect"]>;
   direction?: FlipBoxProps["direction"];
   /** `true` = cream front (accent-8); `false` = white (accent-5). */
@@ -33,99 +37,64 @@ function faceStyle(cream: boolean): CSSProperties {
   } as CSSProperties;
 }
 
-const ROW_ONE: FlipCard[] = [
-  {
-    pad: "parents-flip",
-    title: "School Payments",
-    description: "Please contact the school office for the current fee payment details.",
-    action: { label: "Read more", href: "/make-a-payment" },
-    effect: "fade",
-    cream: false,
-    heights: SHORT,
-  },
+/* In page order, as the portal lists them: three cards in the first row, the
+   two either side of the fox, then three in the last row. */
+const CARDS: FlipCard[] = [
+  /* School Payments */
+  { pad: "parents-flip", href: "/make-a-payment", effect: "fade", cream: false, heights: SHORT },
+  /* School Readiness */
   {
     pad: "parents-flip parents-flip--soft",
-    title: "School Readiness",
-    description: "We help every child settle in gently and grow ready for the next step.",
-    action: { label: "More", href: "/about" },
+    href: "/about",
     effect: "slide",
     direction: "up",
     cream: true,
     heights: SHORT,
   },
+  /* School Information. There is no prospectus file to link yet, so the back
+     face carries a short instruction rather than a download that would not
+     resolve. */
+  { pad: "parents-flip", effect: "fade", cream: false, heights: SHORT },
+  /* Finding Us */
   {
-    pad: "parents-flip",
-    title: "School Information",
-    description: `Would you like to know more about ${site.name}? Get in touch and we will be glad to help.`,
-    /* There is no prospectus file to link yet, so the back face carries a short
-       instruction rather than a download that would not resolve. */
-    actionText: "Ask the school office",
-    effect: "fade",
-    cream: false,
-    heights: SHORT,
+    pad: "parents-flip parents-flip--plain parents-flip--map",
+    href: "/location",
+    effect: "slide",
+    direction: "left",
+    cream: true,
+    heights: TALL,
   },
-];
-
-const ROW_TWO_LEFT: FlipCard = {
-  pad: "parents-flip parents-flip--plain parents-flip--map",
-  title: "Finding Us",
-  description: (
-    <>
-      Kinyinya, Gasabo, Kigali,
-      <br />
-      near the Kinyinya bus station.
-    </>
-  ),
-  action: { label: "Directions", href: "/location" },
-  effect: "slide",
-  direction: "left",
-  cream: true,
-  heights: TALL,
-};
-
-const ROW_TWO_RIGHT: FlipCard = {
-  pad: "parents-flip parents-flip--flat parents-flip--raise",
-  title: "A Warm Welcome",
-  description: "You want to know your child is safe, happy and well cared for.",
-  action: { label: "Schedule a tour", href: "/schedule-a-tour" },
-  effect: "slide",
-  direction: "right",
-  cream: true,
-  heights: TALL,
-};
-
-const ROW_THREE: FlipCard[] = [
+  /* A Warm Welcome */
+  {
+    pad: "parents-flip parents-flip--flat parents-flip--raise",
+    href: "/schedule-a-tour",
+    effect: "slide",
+    direction: "right",
+    cream: true,
+    heights: TALL,
+  },
+  /* The School Day */
   {
     pad: "parents-flip parents-flip--flat",
-    title: "The School Day",
-    description: "See how a day with us is shaped around learning, play and care.",
-    action: { label: "Read more", href: "/daily-schedule" },
+    href: "/daily-schedule",
     effect: "fade",
     cream: false,
     heights: SHORT,
   },
+  /* Our Classes */
   {
     pad: "parents-flip parents-flip--low",
-    title: "Our Classes",
-    description: "Baby Class, Middle Class and Top Class, then P1 to P6.",
-    action: { label: "Request info", href: "/location" },
+    href: "/location",
     effect: "slide",
     direction: "down",
     cream: true,
     heights: { desktop: 320, tablet: 300 },
   },
-  {
-    pad: "parents-flip parents-flip--flat",
-    title: "Reporting an Absence",
-    description: "If your child cannot come to school, please let the school office know.",
-    action: { label: "Tell us", href: "/location" },
-    effect: "fade",
-    cream: false,
-    heights: SHORT,
-  },
+  /* Reporting an Absence */
+  { pad: "parents-flip parents-flip--flat", href: "/location", effect: "fade", cream: false, heights: SHORT },
 ];
 
-function Card({ card }: { card: FlipCard }) {
+function Card({ card, words }: { card: FlipCard; words: CardWords }) {
   return (
     <FlipBox
       className={card.pad}
@@ -133,12 +102,12 @@ function Card({ card }: { card: FlipCard }) {
       effect={card.effect}
       direction={card.direction}
       heights={card.heights}
-      label={card.title}
-      front={{ title: card.title, titleTag: "h2", description: card.description }}
+      label={words.title}
+      front={{ title: words.title, titleTag: "h2", description: inline(words.text, { links: false }) }}
       back={
-        card.action
-          ? { button: { label: card.action.label, href: card.action.href } }
-          : { description: card.actionText }
+        card.href
+          ? { button: { label: words.button, href: card.href } }
+          : { description: words.button }
       }
     />
   );
@@ -149,34 +118,28 @@ function Card({ card }: { card: FlipCard }) {
  * fox illustration sitting in the middle column of the second row.
  */
 export default function ParentsCards() {
+  const { cards } = pageContent(parents);
+  const card = (index: number) => <Card card={CARDS[index]} words={cards.cards[index]} />;
   return (
     <section className="parents-cards" aria-label="Parent information">
       <Container>
         <div className="parents-row">
-          {ROW_ONE.map((card) => (
-            <div key={card.title}>
-              <Card card={card} />
-            </div>
+          {[0, 1, 2].map((index) => (
+            <div key={index}>{card(index)}</div>
           ))}
         </div>
 
         <div className="parents-row">
-          <div>
-            <Card card={ROW_TWO_LEFT} />
-          </div>
+          <div>{card(3)}</div>
           <div className="parents-fox">
             <Image src="/images/fox-color.svg" alt="" width={157} height={145} unoptimized />
           </div>
-          <div>
-            <Card card={ROW_TWO_RIGHT} />
-          </div>
+          <div>{card(4)}</div>
         </div>
 
         <div className="parents-row">
-          {ROW_THREE.map((card) => (
-            <div key={card.title}>
-              <Card card={card} />
-            </div>
+          {[5, 6, 7].map((index) => (
+            <div key={index}>{card(index)}</div>
           ))}
         </div>
       </Container>

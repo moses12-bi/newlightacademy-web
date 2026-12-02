@@ -1,7 +1,10 @@
 import Image from "next/image";
 
+import { fillImageProps } from "@/components/content/image";
 import Container from "@/components/ui/Container";
 import ShapeDivider from "@/components/ui/ShapeDivider";
+import programs from "@/content/pages/programs";
+import { pageContent } from "@/lib/server/page-content";
 
 /**
  * post-46 #bdac0fe. A background slideshow of two photos behind a panel
@@ -21,17 +24,20 @@ const DOTS_FX =
 const TREE_FX = '{"scale":{"direction":"in-out-in","speed":-3,"range":{"start":0,"end":80}}}';
 
 export default function ProgramsHero() {
+  const { hero } = pageContent(programs);
   return (
     <section className="programs-hero">
       {/* Elementor's background slideshow: two slides, fade, 5s apart, looping.
-          The school's own photographs as 16:9 crops (scripts/process-programs.cjs);
-          the title panel sits over the middle and right of them on desktop. */}
+          The photos are editable in the portal; the originals are the school's
+          own photographs as 16:9 crops (scripts/process-programs.cjs). The title
+          panel sits over the middle and right of them on desktop. They are
+          decoration, so their alt stays empty whatever the portal holds. */}
       <div className="programs-hero__slides" aria-hidden="true">
         <div className="programs-hero__slide">
-          <Image src="/images/programs/hero-1.webp" alt="" fill priority sizes="100vw" />
+          <Image {...fillImageProps(hero.photo1)} alt="" fill priority sizes="100vw" />
         </div>
         <div className="programs-hero__slide">
-          <Image src="/images/programs/hero-2.webp" alt="" fill sizes="100vw" />
+          <Image {...fillImageProps(hero.photo2)} alt="" fill sizes="100vw" />
         </div>
       </div>
       <div className="programs-hero__shade" aria-hidden="true" />
@@ -75,13 +81,13 @@ export default function ProgramsHero() {
           </div>
 
           <p className="programs-hero__kicker" data-reveal="fadeInUp" data-delay="1900">
-            Choose from our
+            {hero.before}
           </p>
           <h1 className="programs-hero__title" data-reveal="zoomInDown" data-delay="400">
-            Programs
+            {hero.heading}
           </h1>
           <p className="programs-hero__kicker" data-reveal="fadeInDown" data-delay="1700">
-            nursery to P6
+            {hero.after}
           </p>
         </div>
       </Container>

@@ -5,8 +5,11 @@ import { useState } from "react";
 import ContactForm from "@/components/ui/ContactForm";
 import type { FormField } from "@/components/ui/ContactForm";
 import Container from "@/components/ui/Container";
+import type locationPage from "@/content/pages/location";
+import type { PageValues } from "@/lib/content/schema";
 import { site } from "@/lib/site";
 
+type LocationContent = PageValues<typeof locationPage>;
 
 const FIELDS: FormField[] = [
   { name: "name", label: "First Name", type: "text", required: true, placeholder: "First Name", labelHidden: true, width: 50, autoComplete: "given-name" },
@@ -51,13 +54,21 @@ const FIELDS: FormField[] = [
  * The panel names the area in words — Kinyinya, Gasabo, and the bus station
  * everyone navigates by — instead of dropping a pin, because the exact marker
  * has not been confirmed on the ground.
+ *
+ * The panel's words and the visit form's heading are editable in the portal
+ * (src/content/pages/location.ts) and arrive as props from the page; the
+ * address comes from School details.
  */
 export default function LocationMapSection({
   addressLines = site.addressLines,
   addressDetail = site.addressDetail,
+  map,
+  visit,
 }: {
   addressLines?: string[];
   addressDetail?: string;
+  map: LocationContent["map"];
+  visit: LocationContent["visit"];
 }) {
   /* The address comes from School details rather than being typed here, and
      the map is a search for that address, not a pin at coordinates of our own
@@ -85,13 +96,11 @@ export default function LocationMapSection({
             <div className="location-map__facade">
               <p className="location-map__place">{PLACE}</p>
               <p className="location-map__note">
-                We are in Kinyinya sector, Gasabo district, Kigali — {addressDetail}. The map is
-                loaded from Google: press the button to load it, or open the address in a new tab
-                instead.
+                {`${map.noteStart} `}{addressDetail}{map.noteEnd}
               </p>
               <div className="location-map__actions">
                 <button type="button" className="location-map__button" onClick={() => setShowMap(true)}>
-                  Show the map
+                  {map.button}
                 </button>
                 <a
                   className="location-map__link"
@@ -99,7 +108,7 @@ export default function LocationMapSection({
                   target="_blank"
                   rel="noreferrer"
                 >
-                  Open in Google Maps
+                  {map.link}
                 </a>
               </div>
             </div>
@@ -107,7 +116,7 @@ export default function LocationMapSection({
         </div>
 
         <div className="location-tour">
-          <h2 className="location-tour__title">Arrange a visit</h2>
+          <h2 className="location-tour__title">{visit.heading}</h2>
           <ContactForm
             fields={FIELDS}
             submitLabel="Send my details"

@@ -7,10 +7,10 @@ import {
   MoneyCheckGlyph,
   PiggyBankGlyph,
 } from "@/components/sections/admissions/GroupIcons";
+import tuition from "@/content/pages/tuition";
+import { pageContent } from "@/lib/server/page-content";
 
-interface SupportCard {
-  title: string;
-  description: string;
+interface SupportCardLink {
   href: string;
   icon: ReactNode;
 }
@@ -23,42 +23,32 @@ interface SupportCard {
  * Each card points parents at a person or a page rather than quoting a figure:
  * the school has not published a fee schedule here, and the office is the only
  * place the current one can come from.
+ *
+ * The cards' titles and texts are editable in the portal
+ * (src/content/pages/tuition.ts, section `support`); what stays here is where
+ * each card leads and its icon, in the same order.
  */
-const CARDS: SupportCard[] = [
-  {
-    title: "Fees",
-    description: "Fees are not listed on this site — please ask the school office.",
-    href: "/make-a-payment",
-    icon: <CoinsGlyph />,
-  },
-  {
-    title: "Joining Us",
-    description: "How to apply for a place, from Baby Class through to P6.",
-    href: "/how-to-apply",
-    icon: <MoneyCheckGlyph />,
-  },
-  {
-    title: "For Parents",
-    description: "Practical information for the families already learning with us.",
-    href: "/parents",
-    icon: <PiggyBankGlyph />,
-  },
+const CARDS: SupportCardLink[] = [
+  { href: "/make-a-payment", icon: <CoinsGlyph /> },
+  { href: "/how-to-apply", icon: <MoneyCheckGlyph /> },
+  { href: "/parents", icon: <PiggyBankGlyph /> },
 ];
 
 export default function TuitionSupport() {
+  const { support } = pageContent(tuition);
   return (
     <section className="tui-support">
       <Container>
         <div className="tui-support__well adm-row adm-row--extended">
-          {CARDS.map((card) => (
-            <div className="tui-support__col" key={card.title}>
+          {CARDS.map((link, index) => (
+            <div className="tui-support__col" key={link.href}>
               <IconBox
                 className="adm-download"
-                icon={card.icon}
-                title={card.title}
+                icon={link.icon}
+                title={support.cards[index].title}
                 titleTag="h3"
-                description={card.description}
-                href={card.href}
+                description={support.cards[index].text}
+                href={link.href}
                 align="start"
                 boxed
               />

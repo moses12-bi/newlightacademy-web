@@ -1,8 +1,11 @@
+import { inline } from "@/components/content/text";
 import Container from "@/components/ui/Container";
 import ContactForm, { type FormField } from "@/components/ui/ContactForm";
 import ShapeDivider from "@/components/ui/ShapeDivider";
 import UploadForm, { type UploadField } from "@/components/ui/UploadForm";
+import howToApply from "@/content/pages/how-to-apply";
 import type { AdmissionsSettings } from "@/lib/server/admissions";
+import { pageContent } from "@/lib/server/page-content";
 import { site } from "@/lib/site";
 
 /**
@@ -19,6 +22,10 @@ import { site } from "@/lib/site";
  * This short enquiry form is what shows while online applications are closed
  * (portal → Applications). While they are open, the full application form
  * below takes its place.
+ *
+ * The note above the enquiry form and the heading above the application form
+ * are editable in the portal (src/content/pages/how-to-apply.ts, section
+ * `form`); the forms' fields, buttons and messages stay here.
  */
 const FIELDS: FormField[] = [
   { name: "parent_details", label: "Parent or guardian", type: "heading", headingLevel: "h3", width: 50 },
@@ -101,6 +108,7 @@ export default function ApplyForm({
   classes: string[];
   accept: string;
 }) {
+  const { form } = pageContent(howToApply);
   return (
     <section id="form" className="adm-band adm-band--cream hta-formband">
       <ShapeDivider position="top" />
@@ -109,7 +117,7 @@ export default function ApplyForm({
         {admissions.open ? (
           <>
             <h2 className="hta-formband__title">
-              Apply online{admissions.intake ? ` — ${admissions.intake}` : ""}
+              {form.openHeading}{admissions.intake ? ` — ${admissions.intake}` : ""}
             </h2>
             {admissions.note ? <p className="hta-formband__note">{admissions.note}</p> : null}
             <UploadForm
@@ -122,9 +130,7 @@ export default function ApplyForm({
           </>
         ) : (
           <>
-            <p className="hta-formband__note">
-              Online applications are closed at the moment. Send us your details and we will tell you when places open.
-            </p>
+            <p className="hta-formband__note">{inline(form.closedNote)}</p>
             <ContactForm
               name="Application enquiry"
               fields={FIELDS}

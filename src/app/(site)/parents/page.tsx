@@ -3,13 +3,14 @@ import type { Metadata } from "next";
 import ParentsCards from "@/components/sections/parents/ParentsCards";
 import ParentsHero from "@/components/sections/parents/ParentsHero";
 import ParentsVisit from "@/components/sections/parents/ParentsVisit";
-import { site } from "@/lib/site";
+import parents from "@/content/pages/parents";
+import { pageContent } from "@/lib/server/page-content";
 
-export const metadata: Metadata = {
-  title: "For Our Parents",
-  description:
-    `School payments, finding us in Kinyinya, the shape of the school day and how to let us know about an absence — the things ${site.name} families ask us most, in one place.`,
-};
+/* The words and search-result text are editable in the portal (src/content/pages/parents.ts). */
+export async function generateMetadata(): Promise<Metadata> {
+  const { seo } = pageContent(parents);
+  return { title: seo.title, description: seo.description };
+}
 
 export default function ParentsPage() {
   return (

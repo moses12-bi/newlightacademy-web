@@ -1,15 +1,19 @@
 import type { Metadata } from "next";
 
+import { inline } from "@/components/content/text";
 import Container from "@/components/ui/Container";
 import PageHero from "@/components/ui/PageHero";
 import ReviewForm from "@/components/sections/reviews/ReviewForm";
+import reviewsPage from "@/content/pages/reviews";
+import { pageContent } from "@/lib/server/page-content";
 import { listReviews, type ReviewRow } from "@/lib/server/reviews";
-import { site } from "@/lib/site";
 
-export const metadata: Metadata = {
-  title: "Parent reviews",
-  description: `What parents say about ${site.name} in Kinyinya, Kigali — and a place to share your own experience.`,
-};
+/* The words and search-result text are editable in the portal (src/content/pages/reviews.ts);
+   the reviews are published in its Reviews section, and the form's wording stays in ReviewForm. */
+export async function generateMetadata(): Promise<Metadata> {
+  const { seo } = pageContent(reviewsPage);
+  return { title: seo.title, description: seo.description };
+}
 
 /* Reviews are published from the staff portal, so the page is rendered per request. */
 export const dynamic = "force-dynamic";
@@ -29,10 +33,11 @@ function publishedReviews(): ReviewRow[] {
  */
 export default function ReviewsPage() {
   const reviews = publishedReviews();
+  const { hero, list, form } = pageContent(reviewsPage);
 
   return (
     <>
-      <PageHero title="Parent reviews" titleReveal="fadeIn" titleDelay="100" dividerFill={{ bottom: "var(--color-accent-8)" }} />
+      <PageHero title={hero.heading} titleReveal="fadeIn" titleDelay="100" dividerFill={{ bottom: "var(--color-accent-8)" }} />
       <section className="reviews-band bg-accent-8">
         <Container>
           {reviews.length ? (
@@ -52,12 +57,12 @@ export default function ReviewsPage() {
               ))}
             </div>
           ) : (
-            <p className="reviews-empty">Be the first family to share your experience of {site.name}.</p>
+            <p className="reviews-empty">{inline(list.empty)}</p>
           )}
 
           <div className="reviews-form">
-            <h2>Share your experience</h2>
-            <p>Reviews are read by the school before they appear on this page.</p>
+            <h2>{form.heading}</h2>
+            <p>{inline(form.intro)}</p>
             <ReviewForm />
           </div>
         </Container>

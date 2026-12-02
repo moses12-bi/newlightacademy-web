@@ -4,16 +4,22 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useId, useMemo, useState } from "react";
 
+import { inline } from "@/components/content/text";
 import Container from "@/components/ui/Container";
 import ShapeDivider from "@/components/ui/ShapeDivider";
 import { FacebookIcon, TwitterIcon } from "@/components/ui/icons";
+import type blog from "@/content/pages/blog";
 import type { BlogPost } from "@/lib/blog-posts";
-import { site } from "@/lib/site";
+import type { PageValues } from "@/lib/content/schema";
 
 export interface BlogFeedProps {
   posts: BlogPost[];
   /** The school's Facebook page from School details; no card when unset. */
   facebookHref?: string;
+  /** The words around the posts, editable in the portal (src/content/pages/blog.ts). */
+  text: PageValues<typeof blog>["posts"];
+  /** The Facebook card's words, from the same page. */
+  facebook: PageValues<typeof blog>["facebook"];
 }
 
 /** Hand-drawn share glyph: this project has no icon package, and this one is
@@ -50,7 +56,7 @@ function matches(post: BlogPost, query: string): boolean {
  * server to query — and the result count is announced politely. The Facebook
  * widget is a local link-out card: Facebook's SDK is never loaded.
  */
-export default function BlogFeed({ posts, facebookHref }: BlogFeedProps) {
+export default function BlogFeed({ posts, facebookHref, text, facebook }: BlogFeedProps) {
   const searchId = useId();
   const [query, setQuery] = useState("");
   const [shareUrl, setShareUrl] = useState("");
@@ -58,6 +64,7 @@ export default function BlogFeed({ posts, facebookHref }: BlogFeedProps) {
   /* The deployed address is only known in the browser, so the share links start
      as plain links to each network and gain the `?url=` once mounted. */
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one update after mounting, by design (see above)
     setShareUrl(window.location.href);
   }, []);
 
@@ -103,7 +110,7 @@ export default function BlogFeed({ posts, facebookHref }: BlogFeedProps) {
                       className="blog-card__more"
                       aria-label={`Read more about ${post.title}`}
                     >
-                      Continue reading ➝
+                      {text.more}
                     </Link>
                   </div>
                 </article>
@@ -114,7 +121,7 @@ export default function BlogFeed({ posts, facebookHref }: BlogFeedProps) {
           {visible.length === 0 ? (
             <p className="blog-empty">
               {trimmed === ""
-                ? "There are no posts here yet. News from the school will appear on this page."
+                ? inline(text.empty)
                 : `No posts match “${trimmed}”. Try another word.`}
             </p>
           ) : null}
@@ -178,14 +185,14 @@ export default function BlogFeed({ posts, facebookHref }: BlogFeedProps) {
           {facebookHref ? (
             <div className="blog-facebook" data-reveal="fadeIn" data-delay="200">
               <p className="blog-facebook__title">
-                {site.name} on Facebook
+                {facebook.title}
               </p>
               <p className="blog-facebook__body">
-                Follow us on Facebook for news, photos and updates from the school.
+                {inline(facebook.body)}
               </p>
               <a className="blog-facebook__link" href={facebookHref} target="_blank" rel="noreferrer">
                 <FacebookIcon className="h-[18px] w-[18px]" />
-                Open our Facebook page
+                {facebook.link}
               </a>
             </div>
           ) : null}

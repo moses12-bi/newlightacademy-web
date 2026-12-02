@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import Flash from "@/components/admin/Flash";
 import { formatDateTime } from "@/lib/admin/format";
 import { db } from "@/lib/server/db";
 import { mailConfigured } from "@/lib/server/mail";
@@ -13,8 +14,10 @@ function count(sql: string): number {
   return (db().prepare(sql).get() as { n: number }).n;
 }
 
-export default async function Dashboard() {
-  await requireUser();
+export default async function Dashboard({ searchParams }: PageProps<"/admin">) {
+  const me = await requireUser();
+  /* Admin-only pages send everyone else here with an error (requireAdmin). */
+  const params = await searchParams;
   const stats = [
     { label: "New enquiries", value: count("SELECT COUNT(*) AS n FROM messages WHERE status = 'new'"), href: "/admin/inbox" },
     {
@@ -62,6 +65,7 @@ export default async function Dashboard() {
           </Link>
         </div>
       </div>
+      <Flash ok={params.ok} error={params.error} />
 
       <div className="adm-grid">
         {stats.map((stat) => (
@@ -94,7 +98,8 @@ export default async function Dashboard() {
           <ul style={{ listStyle: "none", padding: 0, margin: "12px 0 0", display: "grid", gap: 8 }}>
             {setup.map((item) => (
               <li key={item.label} className="adm-actions" style={{ justifyContent: "space-between" }}>
-                <Link href={item.href}>{item.label}</Link>
+                {/* Settings and social accounts are set up by Administrators only. */}
+                {me.role === "admin" ? <Link href={item.href}>{item.label}</Link> : <span>{item.label}</span>}
                 <span className={`adm-pill ${item.ok ? "adm-pill--ok" : "adm-pill--warn"}`}>{item.ok ? "Ready" : "Not set up"}</span>
               </li>
             ))}

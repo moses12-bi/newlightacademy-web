@@ -13,8 +13,7 @@ import { getJob, isAccepting } from "@/lib/server/jobs";
 import { officeRecipients, sendMail } from "@/lib/server/mail";
 import { createMessage } from "@/lib/server/messages";
 import { siteUrl } from "@/lib/server/settings";
-
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+import { isEmailAddress } from "@/lib/server/validate";
 
 /* Per-IP brake: 5 applications per hour. */
 const recent = new Map<string, number[]>();
@@ -51,7 +50,7 @@ export async function POST(request: NextRequest) {
   const phone = text(form, "phone", 40);
   const letter = text(form, "letter", 8000);
   if (!name) return Response.json({ error: "Please give your full name." }, { status: 400 });
-  if (!EMAIL.test(email)) return Response.json({ error: "Please give a valid email address." }, { status: 400 });
+  if (!isEmailAddress(email)) return Response.json({ error: "Please give a valid email address." }, { status: 400 });
   if (!phone) return Response.json({ error: "Please give a phone number." }, { status: 400 });
   if (form.get("consent") !== "on") {
     return Response.json({ error: "Please agree to the school keeping your application." }, { status: 400 });

@@ -1,13 +1,20 @@
 import Image from "next/image";
 
+import { imageProps } from "@/components/content/image";
+import { inline, Paragraphs } from "@/components/content/text";
 import Container from "@/components/ui/Container";
 import ShapeDivider from "@/components/ui/ShapeDivider";
+import makeAPayment from "@/content/pages/make-a-payment";
+import { pageContent } from "@/lib/server/page-content";
 
 /**
  * post-1091 #6f2904b — the second cream band, closed by a wavy edge. It carries
- * `elementor-reverse-mobile`, so the photo leads on phones.
+ * `elementor-reverse-mobile`, so the photo leads on phones. The words and the
+ * photo are editable in the portal (src/content/pages/make-a-payment.ts,
+ * sections `payments` and `questions`).
  */
 export default function PaymentOnline() {
+  const { payments, questions } = pageContent(makeAPayment);
   return (
     <section className="payment-online">
       <ShapeDivider position="bottom" />
@@ -16,49 +23,27 @@ export default function PaymentOnline() {
         <div className="payment-split">
           <div className="payment-card">
             <h2 data-reveal="fadeIn" data-delay="200">
-              Fees and payments
+              {payments.heading}
             </h2>
-            <p>
-              We publish no figures and no account details on this page. Anything to do with money
-              is best taken up with the school itself, so that you always know exactly what you are
-              paying and who you are paying.
-            </p>
+            <p>{inline(payments.intro)}</p>
             <div>
-              <p>
-                Questions about what is due for your child’s class, when it is due and the ways you
-                may pay are all best put to the school office. If anything is unclear, ask us — it
-                is a fair question and we are happy to answer it.
-              </p>
-              <p>
-                If you ever receive payment instructions that do not appear to come from us, please
-                check with the school office before acting on them.
-              </p>
+              <Paragraphs text={payments.body} />
             </div>
 
             <h2 data-reveal="fadeIn" data-delay="200">
-              Asking us a question
+              {questions.heading}
             </h2>
             <div>
               {/* No amounts, accounts or payment codes belong on a public page:
                   the school gives those to each family directly. */}
-              <p>
-                If there is anything about fees or payments you would like to ask, please put it to
-                us directly. Questions about money are normal ones, and we would rather you asked
-                than wondered.
-              </p>
-              <p>
-                You can use the form below, or contact the school office using the details on our
-                contact page, and we will get back to you.
-              </p>
+              <Paragraphs text={questions.body} />
             </div>
           </div>
 
           <div className="payment-photo payment-photo--right">
             <Image
-              src="/images/school/pupils-on-the-bus.webp"
-              alt="Smiling pupils in yellow and green school shirts pose and wave inside a bus with green seats"
-              width={1200}
-              height={1200}
+              {...imageProps(payments.photo)}
+              alt={payments.photo.alt}
               sizes="(max-width: 1024px) 100vw, 50vw"
               data-fx='{"translateY":{"speed":4,"affectedRange":{"start":0,"end":100}}}'
               data-fx-range="page"

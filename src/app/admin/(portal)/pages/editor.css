@@ -1,0 +1,22 @@
+/* The website page editor (/admin/pages/[id]). Builds on the adm-* classes in src/styles/admin.css. */
+
+.adm-content-toc { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0 0 16px; font-size: 14px; }
+.adm-content-help { margin-bottom: 16px; }
+.adm-content-help summary { cursor: pointer; font-weight: 700; }
+.adm-content-help ul { margin: 10px 0 0 18px; display: grid; gap: 6px; }
+.adm-content-help code, .adm-content-original code { background: var(--adm-soft); padding: 1px 5px; border-radius: 4px; }
+.adm-content-section { margin-bottom: 16px; scroll-margin-top: 16px; }
+.adm-content-field { display: grid; gap: 6px; }
+.adm-content-field textarea { width: 100%; resize: vertical; }
+.adm-content-restore { display: flex; flex-wrap: wrap; gap: 4px 18px; align-items: baseline; }
+.adm-content-restore summary { cursor: pointer; color: var(--adm-muted); }
+.adm-content-original { white-space: pre-wrap; margin-top: 6px; padding: 8px 10px; border-left: 3px solid var(--adm-border); color: var(--adm-muted); }
+.adm-content-photo { display: grid; gap: 10px; }
+.adm-content-items { border: 1px solid var(--adm-border); border-radius: 10px; padding: 12px 14px; display: grid; gap: 12px; }
+.adm-content-items legend { padding: 0 6px; font-weight: 700; font-size: 14px; }
+.adm-content-item { display: grid; gap: 10px; padding: 12px; border-radius: 8px; background: #fafcfa; }
+.adm-content-item--spare { background: #fff; border: 1px dashed var(--adm-border); }
+.adm-content-item__head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+/* The outcome of a save, beside the button that was pressed (SectionForm). */
+.adm-content-save { align-items: center; }
+.adm-content-result { margin: 0; flex: 1 1 260px; }

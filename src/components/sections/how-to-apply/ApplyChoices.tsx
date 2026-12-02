@@ -1,10 +1,11 @@
 import Container from "@/components/ui/Container";
 import FlipBox from "@/components/ui/FlipBox";
-import { site } from "@/lib/site";
 import {
   CalendarCheckGlyph,
   InfoCircleGlyph,
 } from "@/components/sections/admissions/GroupIcons";
+import howToApply from "@/content/pages/how-to-apply";
+import { pageContent } from "@/lib/server/page-content";
 
 /**
  * The three flip boxes — post-1064 #49c9db0, #a6c4142 and #922d16f.
@@ -16,8 +17,14 @@ import {
  *
  * The saved titles are `h3` under the page `h1`; they are rendered one level up
  * with the original 26px scale pinned in src/styles/admissions.css.
+ *
+ * Each card's title, text and button text are editable in the portal
+ * (src/content/pages/how-to-apply.ts, section `choices`, always three); the
+ * icons, the fox, the links and the motion stay here. A card's accessible name
+ * is its title, so it follows an edited title.
  */
 export default function ApplyChoices() {
+  const [info, apply, tour] = pageContent(howToApply).choices.cards;
   return (
     <section className="hta-choices">
       <Container>
@@ -30,13 +37,12 @@ export default function ApplyChoices() {
               heights={{ desktop: 280 }}
               front={{
                 icon: <InfoCircleGlyph />,
-                title: "Request Info",
+                title: info.title,
                 titleTag: "h2",
-                description:
-                  `Ask us about the classes at ${site.name}, how we teach and how to apply.`,
+                description: info.text,
               }}
-              back={{ button: { label: "Request info", href: "/location" } }}
-              label="Request Info"
+              back={{ button: { label: info.button, href: "/location" } }}
+              label={info.title}
             />
           </div>
 
@@ -53,13 +59,12 @@ export default function ApplyChoices() {
                   height: 145,
                   unoptimized: true,
                 },
-                title: "Apply Today",
+                title: apply.title,
                 titleTag: "h2",
-                description:
-                  "Start your application and tell us about your child.",
+                description: apply.text,
               }}
-              back={{ button: { label: "Apply now", href: "#form" } }}
-              label="Apply Today"
+              back={{ button: { label: apply.button, href: "#form" } }}
+              label={apply.title}
             />
           </div>
 
@@ -71,12 +76,12 @@ export default function ApplyChoices() {
               heights={{ desktop: 280 }}
               front={{
                 icon: <CalendarCheckGlyph />,
-                title: "Schedule a Tour",
+                title: tour.title,
                 titleTag: "h2",
-                description: "Come and see the school for yourself, and meet the people who will teach your child.",
+                description: tour.text,
               }}
-              back={{ button: { label: "Schedule a tour", href: "/schedule-a-tour" } }}
-              label="Schedule a Tour"
+              back={{ button: { label: tour.button, href: "/schedule-a-tour" } }}
+              label={tour.title}
             />
           </div>
         </div>

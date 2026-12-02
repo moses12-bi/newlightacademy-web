@@ -1,3 +1,6 @@
+import type siteContent from "@/content/pages/site";
+import type { PageValues } from "@/lib/content/schema";
+
 export interface NavLink {
   label: string;
   href: string;
@@ -9,6 +12,28 @@ export interface NavItem extends NavLink {
   accent?: string;
 }
 
+/*
+ * The header and footer menus: where each link goes, in order. The words on the
+ * links are editable in the portal (src/content/pages/site.ts), one entry per
+ * link in the same order as the lists here, and the functions below pair the two
+ * up. Labels may change; hrefs may not, and neither may the number of links:
+ * add or remove one here and in the definition together.
+ */
+
+type Words = PageValues<typeof siteContent>;
+
+/** Each address with the words staff gave it, by position. */
+function withLabels(hrefs: readonly string[], words: readonly { label: string }[]): NavLink[] {
+  return hrefs.map((href, index) => ({ label: words[index].label, href }));
+}
+
+interface MenuEntry {
+  href: string;
+  accent: string;
+  /** A dropdown: its addresses, and the field of the header's words that holds their labels. */
+  children?: { words: "about" | "admissions" | "parents"; hrefs: readonly string[] };
+}
+
 /**
  * Primary header navigation. The `accent` values are the theme's "rainbow"
  * hover colours, applied to the top-level items in order (1-based in the kit).
@@ -18,60 +43,51 @@ export interface NavItem extends NavLink {
  * the submenu is a separate control beside it — so an "About Us" under "About"
  * was a second route to the page the parent already went to.
  */
-export const mainNav: NavItem[] = [
+const MAIN_NAV: readonly MenuEntry[] = [
   /* A plain link, not a dropdown: the theme's second home layout was removed,
      so there is nothing for the Home menu to drop down to. */
-  { label: "Home", href: "/", accent: "var(--color-accent-1)" },
+  { href: "/", accent: "var(--color-accent-1)" },
   {
-    label: "About",
     href: "/about",
     accent: "var(--color-accent-2)",
-    children: [
-      { label: "Gallery", href: "/gallery" },
-      { label: "Our Teachers", href: "/our-teachers" },
-      { label: "Careers", href: "/careers" },
-      { label: "A Day at School", href: "/daily-schedule" },
-    ],
+    children: { words: "about", hrefs: ["/gallery", "/our-teachers", "/careers", "/daily-schedule"] },
   },
   /* A plain link too: every class is described on the one Programs page, and
      the old per-class addresses redirect there (next.config.ts). */
-  { label: "Programs", href: "/programs", accent: "var(--color-nav-3)" },
+  { href: "/programs", accent: "var(--color-nav-3)" },
   {
-    label: "Admissions",
     href: "/admissions",
     accent: "var(--color-nav-4)",
-    children: [
-      { label: "Fees Information", href: "/tuition" },
-      { label: "How to Apply", href: "/how-to-apply" },
-      { label: "FAQ", href: "/faq" },
-      { label: "Book a Visit", href: "/schedule-a-tour" },
-      { label: "Coming Soon", href: "/coming-soon" },
-    ],
+    children: { words: "admissions", hrefs: ["/tuition", "/how-to-apply", "/faq", "/schedule-a-tour", "/coming-soon"] },
   },
   {
-    label: "Parents",
     href: "/parents",
     accent: "var(--color-nav-5)",
-    children: [
-      { label: "Paying School Fees", href: "/make-a-payment" },
-      { label: "Pupil Handbook", href: "/student-handbook" },
-      { label: "School Calendar", href: "/school-calendar" },
-      { label: "Blog", href: "/blog" },
-    ],
+    children: { words: "parents", hrefs: ["/make-a-payment", "/student-handbook", "/school-calendar", "/blog"] },
   },
-  { label: "Location", href: "/location", accent: "var(--color-nav-7)" },
+  { href: "/location", accent: "var(--color-nav-7)" },
 ];
 
-/** Footer band B, first navigation column. */
-export const footerNavPrimary: NavLink[] = [
-  { label: "Admissions", href: "/admissions" },
-  { label: "Programs", href: "/programs" },
-  { label: "School Calendar", href: "/school-calendar" },
-];
+/** The header's menu, labelled with the header section's words. */
+export function mainNav(words: Words["header"]): NavItem[] {
+  return MAIN_NAV.map(({ href, accent, children }, index) => ({
+    label: words.menu[index].label,
+    href,
+    accent,
+    ...(children ? { children: withLabels(children.hrefs, words[children.words]) } : {}),
+  }));
+}
+
+/** Footer band B, first navigation column; the legal row repeats it. */
+const FOOTER_NAV_PRIMARY = ["/admissions", "/programs", "/school-calendar"];
 
 /** Footer band B, second navigation column. */
-export const footerNavSecondary: NavLink[] = [
-  { label: "Blog", href: "/blog" },
-  { label: "About Us", href: "/about" },
-  { label: "Location", href: "/location" },
-];
+const FOOTER_NAV_SECONDARY = ["/blog", "/about", "/location"];
+
+export function footerNavPrimary(words: Words["footer"]): NavLink[] {
+  return withLabels(FOOTER_NAV_PRIMARY, words.firstColumn);
+}
+
+export function footerNavSecondary(words: Words["footer"]): NavLink[] {
+  return withLabels(FOOTER_NAV_SECONDARY, words.secondColumn);
+}

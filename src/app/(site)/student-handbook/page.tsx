@@ -1,23 +1,26 @@
 import type { Metadata } from "next";
 
+import { inline } from "@/components/content/text";
 import HandbookBody from "@/components/sections/student-handbook/HandbookBody";
 import HandbookIntro from "@/components/sections/student-handbook/HandbookIntro";
 import PageHero from "@/components/ui/PageHero";
-import { site } from "@/lib/site";
+import studentHandbook from "@/content/pages/student-handbook";
+import { pageContent } from "@/lib/server/page-content";
 
-export const metadata: Metadata = {
-  title: "Student Handbook",
-  description:
-    `Please contact the school office with any question about the school day at ${site.name}. We have not published a parent and pupil handbook on this site.`,
-};
+/* The words, photo and search-result text are editable in the portal (src/content/pages/student-handbook.ts). */
+export async function generateMetadata(): Promise<Metadata> {
+  const { seo } = pageContent(studentHandbook);
+  return { title: seo.title, description: seo.description };
+}
 
 export default function StudentHandbookPage() {
+  const { hero } = pageContent(studentHandbook);
   return (
     <>
       {/* post-1093 #f4e3be9 */}
       <PageHero
-        title="Student Handbook"
-        lead={`Please contact the school office with any question about the school day at ${site.name}. We have not published a parent and pupil handbook on this site.`}
+        title={hero.heading}
+        lead={inline(hero.lead)}
         dividerFill={{ top: "var(--color-accent-5)", bottom: "var(--color-accent-8)" }}
         image={{
           src: "/images/fox-color.svg",

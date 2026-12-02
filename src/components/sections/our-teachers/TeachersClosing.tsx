@@ -1,18 +1,21 @@
 import Image from "next/image";
 
+import { Paragraphs } from "@/components/content/text";
 import Button from "@/components/ui/Button";
 import Container from "@/components/ui/Container";
-import { site } from "@/lib/site";
+import ourTeachers from "@/content/pages/our-teachers";
+import { pageContent } from "@/lib/server/page-content";
 
 /** #5d7977a — the closing band about the wider team. */
 export default function TeachersClosing() {
+  const { closing } = pageContent(ourTeachers);
   return (
     <section className="teachers-closing">
       <Container>
         <div className="teachers-closing__inner">
           {/* #7830c78 — decorative display word, no reveal in the save. */}
           <p className="teachers-display">
-            {site.name}
+            {closing.display}
           </p>
 
           <div className="teachers-closing__split">
@@ -30,20 +33,12 @@ export default function TeachersClosing() {
             </div>
 
             <div className="teachers-closing__copy">
-              <h2>teachers know every child by name.</h2>
+              <h2>{closing.heading}</h2>
               <div className="card-copy">
-                <p>
-                  Our nursery and primary teachers teach the Rwanda national curriculum, and they take time
-                  with the children in front of them.
-                </p>
-                <p>
-                  Children learn best when they feel settled and known, and we are always glad to hear from
-                  families at home. We are a Christian school and an inclusive one: every child is welcome
-                  here, and every child is encouraged to grow in confidence, character and faith.
-                </p>
+                <Paragraphs text={closing.body} />
               </div>
               <div>
-                <Button href="/about">Learn more</Button>
+                <Button href="/about">{closing.button}</Button>
               </div>
             </div>
           </div>

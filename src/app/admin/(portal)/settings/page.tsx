@@ -1,17 +1,15 @@
-import Link from "next/link";
-
 import Flash from "@/components/admin/Flash";
 import { SETTING_GROUPS, SETTINGS, getSetting, settingSource } from "@/lib/server/settings";
 
 import { saveSettingsAction, testEmailAction } from "../../actions";
-import { requireUser } from "@/lib/server/auth";
+import { INVITE_LINK_DAYS, requireAdmin, RESET_LINK_MINUTES } from "@/lib/server/auth";
 
 export const metadata = { title: "Settings" };
 
 const SOURCE_TEXT = { portal: "set here", env: "from server environment", unset: "not set" } as const;
 
 export default async function SettingsPage({ searchParams }: PageProps<"/admin/settings">) {
-  await requireUser();
+  await requireAdmin("Only administrators can open Settings.");
   const params = await searchParams;
 
   return (
@@ -21,9 +19,6 @@ export default async function SettingsPage({ searchParams }: PageProps<"/admin/s
           <h1>Settings</h1>
           <p>Connections to email, media storage and the social networks. Secrets are stored encrypted.</p>
         </div>
-        <Link href="/admin/settings/users" className="adm-btn adm-btn--ghost">
-          Staff accounts
-        </Link>
       </div>
       <Flash ok={params.ok} error={params.error} />
 
@@ -32,6 +27,16 @@ export default async function SettingsPage({ searchParams }: PageProps<"/admin/s
           <section key={group.id} id={group.id} className="adm-card adm-stack" style={{ scrollMarginTop: 16 }}>
             <h2>{group.title}</h2>
             <p className="adm-small adm-muted">{group.intro}</p>
+            {group.id === "email" ? (
+              <p className="adm-flash adm-flash--warn">
+                Anyone who can open the mailbox the portal sends from can sign in as any account, Administrators
+                included: Gmail keeps every message it sends in Sent, password reset links (valid {RESET_LINK_MINUTES}{" "}
+                minutes) and invitation links (valid {INVITE_LINK_DAYS} days) included. Send from an account only
+                Administrators can open, such as a Gmail account used only by the portal, and keep “Deliver website
+                enquiries to” on the office&apos;s address: enquiries go there, and so do replies to email sent from
+                the Email and Inbox pages.
+              </p>
+            ) : null}
             <form action={saveSettingsAction} className="adm-form">
               <input type="hidden" name="group" value={group.id} />
               <div className="adm-row">

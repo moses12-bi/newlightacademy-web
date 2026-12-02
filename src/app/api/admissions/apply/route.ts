@@ -12,8 +12,7 @@ import { checkFile, MAX_FILES, storeAttachment } from "@/lib/server/files";
 import { officeRecipients, sendMail } from "@/lib/server/mail";
 import { createMessage } from "@/lib/server/messages";
 import { siteUrl } from "@/lib/server/settings";
-
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+import { isEmailAddress } from "@/lib/server/validate";
 
 /* Per-IP brake: 10 applications per hour (families with several children). */
 const recent = new Map<string, number[]>();
@@ -51,7 +50,7 @@ export async function POST(request: NextRequest) {
   const klass = text(form, "class", 60);
   if (!parent || !child) return Response.json({ error: "Please give your name and your child's name." }, { status: 400 });
   if (!phone) return Response.json({ error: "Please give a phone number." }, { status: 400 });
-  if (email && !EMAIL.test(email)) return Response.json({ error: "That email address does not look right." }, { status: 400 });
+  if (email && !isEmailAddress(email)) return Response.json({ error: "That email address does not look right." }, { status: 400 });
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dob)) return Response.json({ error: "Please give your child's date of birth." }, { status: 400 });
   if (!CLASSES.includes(klass)) return Response.json({ error: "Please choose the class you are applying for." }, { status: 400 });
   if (form.get("consent") !== "on") return Response.json({ error: "Please agree to the school keeping these details." }, { status: 400 });

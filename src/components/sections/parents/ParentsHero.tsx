@@ -1,4 +1,6 @@
 import Container from "@/components/ui/Container";
+import parents from "@/content/pages/parents";
+import { pageContent } from "@/lib/server/page-content";
 
 /**
  * post-3216 #1c8cb9a0. Unlike the other twenty saved pages, this title band is
@@ -7,11 +9,12 @@ import Container from "@/components/ui/Container";
  * heading column is rendered here.
  */
 export default function ParentsHero() {
+  const { hero } = pageContent(parents);
   return (
     <section className="parents-hero">
       <Container>
         <div className="parents-hero__copy">
-          <h1 data-reveal="fadeIn">For Our Parents</h1>
+          <h1 data-reveal="fadeIn">{hero.heading}</h1>
         </div>
       </Container>
     </section>

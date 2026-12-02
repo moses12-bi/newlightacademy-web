@@ -1,26 +1,31 @@
 import type { Metadata } from "next";
 
+import { inline } from "@/components/content/text";
 import CareersBenefits from "@/components/sections/careers/CareersBenefits";
 import CareersCta from "@/components/sections/careers/CareersCta";
 import CareersPerks from "@/components/sections/careers/CareersPerks";
 import CareersVacancies from "@/components/sections/careers/CareersVacancies";
 import PageHero from "@/components/ui/PageHero";
+import careers from "@/content/pages/careers";
 import { openJobs } from "@/lib/server/jobs";
-import { site } from "@/lib/site";
+import { pageContent } from "@/lib/server/page-content";
 
-export const metadata: Metadata = {
-  title: "Careers",
-  description: `Teaching at ${site.name}, a Christian nursery and primary day school in Kinyinya, Kigali: how to get in touch if you would like to work with our children.`,
-};
+/* The words and search-result text are editable in the portal (src/content/pages/careers.ts);
+   the vacancies are published in the portal's Careers section. */
+export async function generateMetadata(): Promise<Metadata> {
+  const { seo } = pageContent(careers);
+  return { title: seo.title, description: seo.description };
+}
 
 export default function CareersPage() {
+  const { hero } = pageContent(careers);
   return (
     <>
       {/* #28fa3cb — the bottom wave is filled with the blue of the next band. */}
       <PageHero
         className="careers-hero"
-        title="Careers"
-        lead="See our open positions below, and apply online."
+        title={hero.heading}
+        lead={inline(hero.lead)}
         dividerFill={{ top: "var(--color-accent-5)", bottom: "var(--color-tint-powder)" }}
         image={{
           src: "/images/fox-color.svg",

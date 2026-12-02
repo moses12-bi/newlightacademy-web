@@ -203,6 +203,12 @@ const MIGRATIONS: string[] = [
   );
   CREATE INDEX password_resets_user ON password_resets(user_id);
   `,
+  /* Two access levels: 'admin' (Administrator) and 'editor' (Editor). Every
+     account that existed before this is an Administrator; new accounts get the
+     role chosen when they are added. */
+  `
+  ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'admin';
+  `,
 ];
 
 function migrate(db: DatabaseSync): void {
@@ -222,7 +228,7 @@ function migrate(db: DatabaseSync): void {
 
 /* One connection per server process. Kept on globalThis so dev-mode module
    reloads do not open a new handle on every edit. */
-const globalForDb = globalThis as unknown as { __nlaDb?: DatabaseSync };
+const globalForDb = globalThis as unknown as { __nlaDb?: DatabaseSync; __nlaDbMigrations?: number };
 
 export function db(): DatabaseSync {
   if (!globalForDb.__nlaDb) {
@@ -230,6 +236,12 @@ export function db(): DatabaseSync {
     handle.exec("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;");
     migrate(handle);
     globalForDb.__nlaDb = handle;
+    globalForDb.__nlaDbMigrations = MIGRATIONS.length;
+  } else if (globalForDb.__nlaDbMigrations !== MIGRATIONS.length) {
+    /* A dev-mode reload can bring a new migration to a handle that is already
+       open; run it now rather than on the next restart. */
+    migrate(globalForDb.__nlaDb);
+    globalForDb.__nlaDbMigrations = MIGRATIONS.length;
   }
   return globalForDb.__nlaDb;
 }

@@ -27,7 +27,9 @@ const STATUS_PILL: Record<string, string> = {
 };
 
 export default async function SocialPage({ searchParams }: PageProps<"/admin/social">) {
-  await requireUser();
+  const me = await requireUser();
+  /* Connecting accounts is for Administrators (the Accounts page checks this itself). */
+  const admin = me.role === "admin";
   const params = await searchParams;
   const platforms = PLATFORMS.map((id) => ({
     id,
@@ -70,9 +72,11 @@ export default async function SocialPage({ searchParams }: PageProps<"/admin/soc
           <h1>Social media</h1>
           <p>Write once, publish to Facebook, Instagram, YouTube and TikTok.</p>
         </div>
-        <Link href="/admin/social/accounts" className="adm-btn adm-btn--ghost">
-          Accounts
-        </Link>
+        {admin ? (
+          <Link href="/admin/social/accounts" className="adm-btn adm-btn--ghost">
+            Accounts
+          </Link>
+        ) : null}
       </div>
       <Flash ok={params.ok} error={params.error} />
       {fromPost ? <p className="adm-flash adm-flash--ok">Blog post saved. Choose where to share it.</p> : null}
@@ -83,8 +87,14 @@ export default async function SocialPage({ searchParams }: PageProps<"/admin/soc
       ) : null}
       {!anyConnected ? (
         <p className="adm-flash adm-flash--warn">
-          No network is connected yet. <Link href="/admin/social/accounts">Connect the school&apos;s accounts</Link> to start
-          posting.
+          No network is connected yet.{" "}
+          {admin ? (
+            <>
+              <Link href="/admin/social/accounts">Connect the school&apos;s accounts</Link> to start posting.
+            </>
+          ) : (
+            "An Administrator needs to connect the school's accounts before anything can be posted."
+          )}
         </p>
       ) : null}
 

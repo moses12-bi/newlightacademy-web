@@ -5,8 +5,10 @@ import { Fragment } from "react";
 import Button from "@/components/ui/Button";
 import Container from "@/components/ui/Container";
 import { FacebookIcon, InstagramIcon, TiktokIcon, YoutubeIcon } from "@/components/ui/icons";
+import siteContent from "@/content/pages/site";
 import { footerNavPrimary, footerNavSecondary, type NavLink } from "@/lib/navigation";
 import { displayPhone, hasAddress, hasEmail, hasPhone, site } from "@/lib/site";
+import { pageContent } from "@/lib/server/page-content";
 import { siteDetails } from "@/lib/server/site-details";
 
 /* --------------------------------------------------------------------------
@@ -52,6 +54,10 @@ function FooterNav({ label, items }: FooterNavProps) {
 
 export default function Footer() {
   const info = siteDetails();
+  /* The words are editable in the portal (src/content/pages/site.ts); the
+     address, phone, email and social links are School details (`info`). */
+  const { footer } = pageContent(siteContent);
+  const primaryLinks = footerNavPrimary(footer);
   return (
     <footer className="site-footer">
       {/* --- Band A: decorative row, bottom-aligned and overlapping the cream band --- */}
@@ -97,8 +103,8 @@ export default function Footer() {
       <div className="footer-main bg-accent-8 pt-10 pb-[10px] md:pt-[150px] md:pb-[30px]">
         <Container>
           <div className="footer-columns">
-            <FooterNav label="Footer" items={footerNavPrimary} />
-            <FooterNav label="Footer, more links" items={footerNavSecondary} />
+            <FooterNav label="Footer" items={primaryLinks} />
+            <FooterNav label="Footer, more links" items={footerNavSecondary(footer)} />
 
             <div className="footer-logo">
               {/* The theme's mark was a 300x106 wordmark; this is a square crest,
@@ -129,14 +135,14 @@ export default function Footer() {
                     ))
                   : null}
                 <Link href={site.mapHref} className={footerLink}>
-                  Find us
+                  {footer.findUs}
                 </Link>
               </p>
               {hasPhone(info) || hasEmail(info) ? (
                 <p className="mt-[1.25em]">
                   {hasPhone(info) ? (
                     <>
-                      Phone:{" "}
+                      {footer.phone}{" "}
                       <a href={info.phoneHref} className={footerLink}>
                         {displayPhone(info.phone)}
                       </a>
@@ -153,7 +159,7 @@ export default function Footer() {
             </address>
 
             <div className="footer-actions flex flex-col items-center md:items-end">
-              <Button href="/schedule-a-tour">Book a Visit</Button>
+              <Button href="/schedule-a-tour">{footer.button}</Button>
               <ul className="mt-5 flex items-center gap-3 min-[1025px]:gap-[3px]">
                 {info.socials.map((social) => {
                   const Icon = socialIcons[social.icon];
@@ -181,9 +187,12 @@ export default function Footer() {
           <div className="flex flex-col items-center gap-4 pt-5 pb-5 text-sm font-normal text-muted md:pt-20 min-[1025px]:flex-row min-[1025px]:justify-between min-[1025px]:pt-5 min-[1025px]:pb-0">
             <div className="flex flex-wrap items-center justify-center gap-x-[5px] text-center min-[1025px]:justify-start min-[1025px]:text-start">
             {/* The theme and icon credits the demo carried were removed at the
-                school's instruction and replaced with the build credit. */}
+                school's instruction and replaced with the build credit. The year
+                and the name are filled in here; the words after them are editable,
+                and share the full stop's text node, as before. */}
             <span>
-              &copy; {new Date().getFullYear()} {site.legalName}. All rights reserved.
+              &copy; {new Date().getFullYear()} {site.legalName}
+              {`. ${footer.copyright}`}
             </span>
             <span aria-hidden="true">|</span>
             <span>Built by 360DEVZ</span>
@@ -191,7 +200,7 @@ export default function Footer() {
 
             <nav aria-label="Legal" className="shrink-0">
               <ul className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1">
-                {footerNavPrimary.map((link) => (
+                {primaryLinks.map((link) => (
                   <li key={link.href + link.label}>
                     <Link
                       href={link.href}

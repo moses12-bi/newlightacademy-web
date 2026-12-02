@@ -1,11 +1,14 @@
 import Image from "next/image";
 import Link from "next/link";
 
+import { inline } from "@/components/content/text";
 import Container from "@/components/ui/Container";
 import ContactForm from "@/components/ui/ContactForm";
 import type { FormField } from "@/components/ui/ContactForm";
 import { FacebookIcon, InstagramIcon, TiktokIcon, YoutubeIcon } from "@/components/ui/icons";
+import comingSoon from "@/content/pages/coming-soon";
 import { site, type SocialIcon } from "@/lib/site";
+import { pageContent } from "@/lib/server/page-content";
 import { siteDetails } from "@/lib/server/site-details";
 
 /** Network -> mark, so the list is keyed by account rather than by position. */
@@ -45,6 +48,7 @@ const FIELDS: FormField[] = [
  */
 export default function ComingSoonPanel() {
   const info = siteDetails();
+  const { intro } = pageContent(comingSoon);
   return (
     <section className="coming-panel">
       <Container className="coming-shell">
@@ -74,8 +78,8 @@ export default function ComingSoonPanel() {
           />
           {/* The saved page has no h1 — its largest heading is this h2. It is
               promoted to the page's single h1 so the document has one. */}
-          <h1 className="coming-title">This page is on its way</h1>
-          <p className="coming-kicker">Leave your email address and we will tell you when it is ready.</p>
+          <h1 className="coming-title">{intro.heading}</h1>
+          <p className="coming-kicker">{inline(intro.text)}</p>
         </div>
 
         <div className="coming-form">

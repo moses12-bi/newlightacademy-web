@@ -1,10 +1,13 @@
 import Image from "next/image";
 
+import { inline } from "@/components/content/text";
 import Container from "@/components/ui/Container";
 import ShapeDivider from "@/components/ui/ShapeDivider";
-import { site } from "@/lib/site";
+import about from "@/content/pages/about";
+import { pageContent } from "@/lib/server/page-content";
 
 export default function AboutHero() {
+  const { hero } = pageContent(about);
   return (
     <section className="about-hero relative overflow-hidden bg-accent-8">
       <ShapeDivider position="top" />
@@ -12,10 +15,9 @@ export default function AboutHero() {
 
       <Container className="hero-layout">
         <div className="hero-copy flex flex-col gap-[10px]">
-          <h1 data-reveal="fadeIn">About</h1>
+          <h1 data-reveal="fadeIn">{hero.heading}</h1>
           <p data-reveal="fadeIn" data-delay="200" className="hero-subtitle">
-            Get to know {site.name}: a Christian nursery and primary day school in Kinyinya,
-            Kigali, where every child is known by name, cared for and encouraged to learn.
+            {inline(hero.lead)}
           </p>
         </div>
 

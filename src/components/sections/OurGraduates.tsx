@@ -1,34 +1,28 @@
 import Image from "next/image";
 
+import { imageProps } from "@/components/content/image";
+import { Paragraphs } from "@/components/content/text";
 import Button from "@/components/ui/Button";
 import Container from "@/components/ui/Container";
 import ShapeDivider from "@/components/ui/ShapeDivider";
+import about from "@/content/pages/about";
+import { pageContent } from "@/lib/server/page-content";
 
 export default function OurGraduates() {
+  const { graduates } = pageContent(about);
   return (
     <section className="graduates-section relative overflow-hidden">
       <ShapeDivider position="top" />
 
       <Container className="section-layout">
         <div className="section-card">
-          <h2 data-reveal="fadeIn" data-delay="200">Our graduates</h2>
+          <h2 data-reveal="fadeIn" data-delay="200">{graduates.heading}</h2>
           <div className="card-copy mt-5">
-            <p>
-              Children leave us curious, confident and ready for the next step in their learning,
-              whether that step is moving up from Top Class into P1 or finishing P6 and going on to
-              secondary school. We follow the Rwanda national curriculum and prepare every pupil for
-              the Primary Leaving Examination at the end of P6.
-            </p>
-            <p>
-              Alongside their lessons, children grow in character. We encourage active learning,
-              curiosity and the development of strong foundational skills in reading, writing and
-              numeracy, and we give the same attention to the habits that carry a child further:
-              listening well, working with others, asking questions and finishing what they start.
-            </p>
+            <Paragraphs text={graduates.body} />
           </div>
           <div className="mt-6">
             <Button href="/careers" variant="outline">
-              Learn more
+              {graduates.button}
             </Button>
           </div>
         </div>
@@ -38,10 +32,8 @@ export default function OurGraduates() {
               wider to the left instead of just shifting and leaving a gap */}
           <div data-motion="photo" className="photo-motion">
             <Image
-              src="/images/school/graduates.webp"
-              alt="Pupils in red graduation gowns and caps standing together in front of the school building"
-              width={1600}
-              height={1040}
+              {...imageProps(graduates.photo)}
+              alt={graduates.photo.alt}
               sizes="(min-width: 1320px) 670px, (min-width: 1025px) 50vw, 100vw"
               className="h-auto w-full rounded-[7px]"
             />

@@ -6,7 +6,9 @@ import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, MouseEvent as 
 
 import { CloseIcon } from "@/components/ui/icons";
 import type { GalleryPhoto } from "@/components/sections/gallery/photos";
+import type gallery from "@/content/pages/gallery";
 import { cloudinaryUrlLoader, isCloudinaryUrl } from "@/lib/cloudinary";
+import type { PageValues } from "@/lib/content/schema";
 
 /** Photos hosted on Cloudinary are resized there; local files go through next/image. */
 function loaderFor(src: string) {
@@ -24,6 +26,11 @@ export interface GalleryJustifiedProps {
   initialCount?: number;
   /** Columns to render on the server, guessed from the device; the browser corrects it. */
   initialColumns?: number;
+  /**
+   * The words of the "Show more photos" button and of the count under it,
+   * editable in the portal (src/content/pages/gallery.ts).
+   */
+  text: PageValues<typeof gallery>["photos"];
 }
 
 /* The masonry's column counts: 4 on desktop, 3 on a tablet, 2 on a phone. */
@@ -97,7 +104,12 @@ function ArrowIcon({ direction }: { direction: "left" | "right" }) {
 /** Tiles shown at first, and added by each "Show more photos". */
 const BATCH = 40;
 
-export default function GalleryJustified({ photos, initialCount = BATCH, initialColumns = 4 }: GalleryJustifiedProps) {
+export default function GalleryJustified({
+  photos,
+  initialCount = BATCH,
+  initialColumns = 4,
+  text,
+}: GalleryJustifiedProps) {
   const [openIndex, setOpenIndex] = useState<number | null>(null);
   const [shown, setShown] = useState(initialCount);
   const revealFromRef = useRef<number | null>(null);
@@ -288,12 +300,14 @@ export default function GalleryJustified({ photos, initialCount = BATCH, initial
                 type="submit"
                 className="theme-button inline-flex items-center justify-center gap-2 rounded-[4px] border border-accent-1 bg-transparent px-6 py-3 text-[15px] leading-tight text-accent-1 transition-[color,background-color,border-color,transform] duration-300 hover:scale-110 hover:border-accent-3 hover:bg-accent-3 hover:text-accent-5 focus-visible:scale-110"
               >
-                Show more photos
+                {text.more}
               </button>
             </form>
           ) : null}
           <p className="gallery-more__count" aria-live="polite">
-            {visibleCount < total ? `Showing ${visibleCount} of ${total} photos` : `Showing all ${total} photos`}
+            {visibleCount < total
+              ? `${text.shownBefore} ${visibleCount} ${text.shownBetween} ${total} ${text.shownAfter}`
+              : `${text.allBefore} ${total} ${text.allAfter}`}
           </p>
         </div>
       ) : null}

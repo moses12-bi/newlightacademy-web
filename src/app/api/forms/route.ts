@@ -11,9 +11,9 @@ import { officeRecipients, sendMail } from "@/lib/server/mail";
 import { createMessage, formLabel } from "@/lib/server/messages";
 import { createReview } from "@/lib/server/reviews";
 import { siteUrl } from "@/lib/server/settings";
+import { isEmailAddress } from "@/lib/server/validate";
 
 const FORM_ID = /^[a-z][a-z0-9-]{1,30}$/;
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MAX_FIELDS = 40;
 const MAX_VALUE = 5000;
 
@@ -73,7 +73,7 @@ export async function POST(request: NextRequest) {
   const email = pick(fields, "email", "e-mail");
   const name = personName(fields);
   const phone = pick(fields, "phone", "tel", "mobile");
-  if (email && !EMAIL.test(email)) return Response.json({ error: "That email address does not look right." }, { status: 400 });
+  if (email && !isEmailAddress(email)) return Response.json({ error: "That email address does not look right." }, { status: 400 });
 
   if (form === "review") {
     const body = pick(fields, "review", "message", "comment");

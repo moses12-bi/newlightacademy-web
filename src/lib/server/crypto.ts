@@ -37,12 +37,39 @@ export function hashPassword(password: string): string {
   return `scrypt$${salt.toString("base64")}$${hash.toString("base64")}`;
 }
 
-export function verifyPassword(password: string, stored: string): boolean {
+/* scrypt on libuv's thread pool, so checking a password never holds up the
+   one thread that answers every request. */
+function scrypt(password: string, salt: Buffer, length: number): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    crypto.scrypt(password, salt, length, (error, key) => (error ? reject(error) : resolve(key)));
+  });
+}
+
+/* Checked against instead of a stored hash that cannot be used — an invited
+   account's empty one, or none at all for an unknown address — so that every
+   check costs the same single scrypt as a real one (same salt and hash
+   lengths). Random bytes, made once; the answer for it is always false. */
+let standIn: { salt: Buffer; hash: Buffer } | undefined;
+
+/**
+ * True when `password` matches `stored`. Always exactly one scrypt, whatever
+ * `stored` is, so the time taken does not tell whether there was a usable
+ * password to check against.
+ */
+export async function verifyPassword(password: string, stored: string): Promise<boolean> {
   const [scheme, saltB64, hashB64] = stored.split("$");
-  if (scheme !== "scrypt" || !saltB64 || !hashB64) return false;
-  const expected = Buffer.from(hashB64, "base64");
-  const actual = crypto.scryptSync(password, Buffer.from(saltB64, "base64"), expected.length);
-  return crypto.timingSafeEqual(expected, actual);
+  const salt = Buffer.from(saltB64 ?? "", "base64");
+  const expected = Buffer.from(hashB64 ?? "", "base64");
+  const usable = scheme === "scrypt" && salt.length > 0 && expected.length > 0;
+  standIn ??= { salt: crypto.randomBytes(16), hash: crypto.randomBytes(64) };
+  const against = usable ? { salt, hash: expected } : standIn;
+  const actual = await scrypt(password, against.salt, against.hash.length);
+  return crypto.timingSafeEqual(against.hash, actual) && usable;
+}
+
+/** SHA-256 of `text`, base64url: a short fixed-size key for in-memory maps, whatever the input's length. */
+export function fingerprint(text: string): string {
+  return crypto.createHash("sha256").update(text).digest("base64url");
 }
 
 export function randomToken(bytes = 32): string {

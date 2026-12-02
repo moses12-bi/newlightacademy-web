@@ -8,6 +8,8 @@ export interface TocItem {
 }
 
 export interface FaqTableOfContentsProps {
+  /** The words above the list, editable in the portal (src/content/pages/faq.ts). */
+  heading: string;
   items: TocItem[];
 }
 
@@ -21,7 +23,7 @@ export interface FaqTableOfContentsProps {
  * group headings, and it is disconnected when the component unmounts. If the
  * observer never runs, nothing is highlighted and the links still work.
  */
-export default function FaqTableOfContents({ items }: FaqTableOfContentsProps) {
+export default function FaqTableOfContents({ heading, items }: FaqTableOfContentsProps) {
   const [activeId, setActiveId] = useState<string | null>(null);
 
   /* Every accordion panel is rendered open on the server and collapses when the
@@ -96,7 +98,7 @@ export default function FaqTableOfContents({ items }: FaqTableOfContentsProps) {
 
   return (
     <nav className="faq-toc" aria-label="Table of Contents">
-      <p className="faq-toc__header">Table of Contents</p>
+      <p className="faq-toc__header">{heading}</p>
       <ol className="faq-toc__list">
         {items.map((item) => (
           <li key={item.id}>

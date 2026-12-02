@@ -5,13 +5,16 @@ import { connection } from "next/server";
 import GalleryJustified from "@/components/sections/gallery/GalleryJustified";
 import Container from "@/components/ui/Container";
 import ShapeDivider from "@/components/ui/ShapeDivider";
-import { site } from "@/lib/site";
+import gallery from "@/content/pages/gallery";
 import { publicGallery } from "@/lib/server/gallery";
+import { pageContent } from "@/lib/server/page-content";
 
-export const metadata: Metadata = {
-  title: "Gallery",
-  description: `Photographs of nursery and primary school life at ${site.name}.`,
-};
+/* The words and search-result text are editable in the portal (src/content/pages/gallery.ts);
+   the photos are managed in its Gallery section. */
+export async function generateMetadata(): Promise<Metadata> {
+  const { seo } = pageContent(gallery);
+  return { title: seo.title, description: seo.description };
+}
 
 /**
  * Rendered on each request from a Cloudinary listing cached for five minutes
@@ -30,13 +33,14 @@ export default async function GalleryPage({ searchParams }: PageProps<"/gallery"
   const agent = request.get("user-agent") ?? "";
   const initialColumns =
     request.get("sec-ch-ua-mobile") === "?1" || /Mobi|iPhone|iPod/i.test(agent) ? 2 : /iPad|Tablet|Android/i.test(agent) ? 3 : 4;
+  const content = pageContent(gallery);
   return (
     <>
       {/* #355e47b5 — a plain white title band; the second column is empty. */}
       <section className="gallery-intro">
         <Container>
           <div className="gallery-intro__copy">
-            <h1 data-reveal="fadeIn">Gallery</h1>
+            <h1 data-reveal="fadeIn">{content.intro.heading}</h1>
           </div>
         </Container>
       </section>
@@ -49,7 +53,12 @@ export default async function GalleryPage({ searchParams }: PageProps<"/gallery"
           <div className="gallery-section__inner" data-reveal="fadeIn" data-delay="500">
             {/* #5f571d4: fadeIn on desktop and tablet, no reveal on phones. */}
             <div data-reveal="fadeIn" data-reveal-mobile="none">
-              <GalleryJustified photos={photos} initialCount={initialCount} initialColumns={initialColumns} />
+              <GalleryJustified
+                photos={photos}
+                initialCount={initialCount}
+                initialColumns={initialColumns}
+                text={content.photos}
+              />
             </div>
           </div>
         </Container>

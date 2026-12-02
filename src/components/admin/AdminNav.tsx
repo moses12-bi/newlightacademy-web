@@ -3,8 +3,13 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import type { Role } from "@/lib/server/auth";
+
+/* `adminOnly` hides a link from Editors. It only tidies the menu: the pages and
+   actions behind it refuse Editors themselves (requireAdmin). */
 const ITEMS = [
   { href: "/admin", label: "Dashboard", exact: true },
+  { href: "/admin/pages", label: "Website pages" },
   { href: "/admin/blog", label: "Blog" },
   { href: "/admin/social", label: "Social media" },
   { href: "/admin/applications", label: "Applications", countKey: "applications" },
@@ -15,14 +20,22 @@ const ITEMS = [
   { href: "/admin/reviews", label: "Reviews", countKey: "reviews" },
   { href: "/admin/inbox", label: "Inbox", countKey: "inbox" },
   { href: "/admin/email", label: "Email" },
-  { href: "/admin/settings", label: "Settings" },
+  { href: "/admin/users", label: "Users", adminOnly: true },
+  { href: "/admin/settings", label: "Settings", adminOnly: true },
+  { href: "/admin/account", label: "My account" },
 ] as const;
 
-export default function AdminNav({ counts }: { counts: { inbox: number; reviews: number; applications: number } }) {
+export default function AdminNav({
+  counts,
+  role,
+}: {
+  counts: { inbox: number; reviews: number; applications: number };
+  role: Role;
+}) {
   const pathname = usePathname();
   return (
     <nav className="adm-nav" aria-label="Portal">
-      {ITEMS.map((item) => {
+      {ITEMS.filter((item) => !("adminOnly" in item) || role === "admin").map((item) => {
         const active = "exact" in item ? pathname === item.href : pathname.startsWith(item.href);
         const count = "countKey" in item ? counts[item.countKey] : 0;
         return (

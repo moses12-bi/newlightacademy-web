@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import type { NextRequest } from "next/server";
 
-import { currentUser } from "@/lib/server/auth";
+import { requireAdmin } from "@/lib/server/auth";
 import { logActivity } from "@/lib/server/db";
 import { callbackPath, OAUTH_STATE_COOKIE, type OAuthProvider } from "@/lib/server/oauth";
 import { setSetting, siteUrl } from "@/lib/server/settings";
@@ -11,9 +11,8 @@ import { connectGoogleFromCode } from "@/lib/server/social/youtube";
 
 /** Where the network sends the user back: swap the code for tokens and store them. */
 export async function GET(request: NextRequest, ctx: RouteContext<"/api/admin/oauth/[provider]/callback">) {
+  const user = await requireAdmin("Only administrators can connect social media accounts.");
   const back = new URL("/admin/social/accounts", siteUrl(request.nextUrl.origin));
-  const user = await currentUser();
-  if (!user) return Response.redirect(new URL("/admin/login", siteUrl(request.nextUrl.origin)));
 
   const { provider } = await ctx.params;
   const params = request.nextUrl.searchParams;

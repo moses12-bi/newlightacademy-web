@@ -1,10 +1,18 @@
+import { inline } from "@/components/content/text";
 import Button from "@/components/ui/Button";
 import Container from "@/components/ui/Container";
 import ShapeDivider from "@/components/ui/ShapeDivider";
+import type tuition from "@/content/pages/tuition";
+import type { PageValues } from "@/lib/content/schema";
 
+/**
+ * One card's words — its class, level, points and button — editable in the
+ * portal (src/content/pages/tuition.ts, sections `nursery` and `primary`).
+ */
+export type ClassCard = PageValues<typeof tuition>["nursery"]["cards"][number];
+
+/** What a card keeps in code: where its button goes, and its fees once the school confirms them. */
 export interface TuitionPlan {
-  name: string;
-  years: string;
   /**
    * The fee figure, as a plain string so any currency can be dropped in later.
    * Left unset until the school confirms its own fees: the card then renders
@@ -15,8 +23,6 @@ export interface TuitionPlan {
   currency?: string;
   /** What the figure covers, once the school confirms it. Unset while `price` is. */
   period?: string;
-  features: string[];
-  ctaLabel: string;
   ctaHref: string;
 }
 
@@ -29,67 +35,34 @@ export interface TuitionPlan {
  * are still comprehensible when the visual hierarchy is gone.
  *
  * The bands are the school's own levels: pre-primary (Baby, Middle and Top
- * Class) first, then the six primary years. No `price` is set on any card —
- * see the field's note above — so every card renders its name, level and age
- * band, then the button, with the price line cleanly absent.
+ * Class) first, then the six primary years. Each band holds three cards, in
+ * the same order as its `ClassCard`s. No `price` is set on any card — see the
+ * field's note above — so every card renders its class, level and points,
+ * then the button, with the price line cleanly absent.
  */
 export const FIRST_BAND: TuitionPlan[] = [
-  {
-    name: "Baby Class",
-    years: "Pre-primary",
-    features: ["Ages 3 - 4"],
-    ctaLabel: "Apply now",
-    ctaHref: "/how-to-apply",
-  },
-  {
-    name: "Middle Class",
-    years: "Pre-primary",
-    features: ["Ages 4 - 5"],
-    ctaLabel: "Apply now",
-    ctaHref: "/how-to-apply",
-  },
-  {
-    name: "Top Class",
-    years: "Pre-primary",
-    features: ["Ages 5 - 6"],
-    ctaLabel: "Apply now",
-    ctaHref: "/how-to-apply",
-  },
+  { ctaHref: "/how-to-apply" },
+  { ctaHref: "/how-to-apply" },
+  { ctaHref: "/how-to-apply" },
 ];
 
 export const SECOND_BAND: TuitionPlan[] = [
-  {
-    name: "P1 - P2",
-    years: "Lower primary",
-    features: ["Reading, writing and number"],
-    ctaLabel: "Apply now",
-    ctaHref: "/how-to-apply",
-  },
-  {
-    name: "P3 - P4",
-    years: "Middle primary",
-    features: ["The Rwanda national curriculum"],
-    ctaLabel: "Apply now",
-    ctaHref: "/how-to-apply",
-  },
-  {
-    name: "P5 - P6",
-    years: "Upper primary",
-    features: ["Towards the P6 examination"],
-    ctaLabel: "Apply now",
-    ctaHref: "/how-to-apply",
-  },
+  { ctaHref: "/how-to-apply" },
+  { ctaHref: "/how-to-apply" },
+  { ctaHref: "/how-to-apply" },
 ];
 
-function PlanCard({ plan }: { plan: TuitionPlan }) {
+function PlanCard({ plan, card }: { plan: TuitionPlan; card: ClassCard }) {
+  /* One point per line of the card's points. */
+  const features = card.points.split("\n").filter((line) => line.trim());
   return (
     <div className="tui-plan">
       <div className="tui-plan__header">
         {/* The saved heading is an `h3` under the page `h1`; rendered a level up
             so the outline has no gap, with the price table's own 44/33px Sensei
             scale pinned in admissions.css. */}
-        <h2 className="tui-plan__name">{plan.name}</h2>
-        <p className="tui-plan__subheading">{plan.years}</p>
+        <h2 className="tui-plan__name">{card.name}</h2>
+        <p className="tui-plan__subheading">{card.level}</p>
       </div>
 
       <dl className="tui-plan__facts">
@@ -107,9 +80,9 @@ function PlanCard({ plan }: { plan: TuitionPlan }) {
         <dt className="sr-only">Details</dt>
         <dd>
           <ul className="tui-plan__features">
-            {plan.features.map((feature) => (
-              <li className="tui-plan__feature" key={feature}>
-                {feature}
+            {features.map((feature, index) => (
+              <li className="tui-plan__feature" key={index}>
+                {inline(feature)}
               </li>
             ))}
           </ul>
@@ -117,7 +90,7 @@ function PlanCard({ plan }: { plan: TuitionPlan }) {
       </dl>
 
       <div className="tui-plan__footer">
-        <Button href={plan.ctaHref}>{plan.ctaLabel}</Button>
+        <Button href={plan.ctaHref}>{card.button}</Button>
       </div>
     </div>
   );
@@ -125,11 +98,13 @@ function PlanCard({ plan }: { plan: TuitionPlan }) {
 
 export interface TuitionPlansProps {
   plans: TuitionPlan[];
+  /** The band's words, one per entry of `plans`, in the same order. */
+  cards: ClassCard[];
   /** The second band carries the mountain illustration and the wavy edge. */
   second?: boolean;
 }
 
-export default function TuitionPlans({ plans, second }: TuitionPlansProps) {
+export default function TuitionPlans({ plans, cards, second }: TuitionPlansProps) {
   return (
     <section
       className={[
@@ -144,9 +119,9 @@ export default function TuitionPlans({ plans, second }: TuitionPlansProps) {
       {second ? <ShapeDivider position="bottom" /> : null}
       <Container>
         <ul className={`tui-plans ${second ? "tui-plans--second" : "tui-plans--first"}`}>
-          {plans.map((plan) => (
-            <li key={plan.name}>
-              <PlanCard plan={plan} />
+          {plans.map((plan, index) => (
+            <li key={index}>
+              <PlanCard plan={plan} card={cards[index]} />
             </li>
           ))}
         </ul>

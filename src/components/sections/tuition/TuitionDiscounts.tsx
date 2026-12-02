@@ -1,5 +1,7 @@
+import { inline } from "@/components/content/text";
 import Container from "@/components/ui/Container";
-import { site } from "@/lib/site";
+import tuition from "@/content/pages/tuition";
+import { pageContent } from "@/lib/server/page-content";
 
 /**
  * "We are here to help you plan ahead" — post-1066 #0a9aad3.
@@ -7,8 +9,11 @@ import { site } from "@/lib/site";
  * The sentence is split across two Elementor columns: the word "We" set in the
  * theme's Sensei face at 200px (150px tablet, 80px phone), then the h2 that
  * finishes it. The word stays real text so the sentence still reads in order.
+ * The words are editable in the portal (src/content/pages/tuition.ts, section
+ * `help`).
  */
 export default function TuitionDiscounts() {
+  const { help } = pageContent(tuition);
   return (
     <section className="tui-discounts" aria-labelledby="tuition-discounts">
       <Container>
@@ -19,19 +24,13 @@ export default function TuitionDiscounts() {
               data-fx='{"scale":{"speed":2,"direction":"in-out","range":{"start":0,"end":40}}}'
               data-fx-devices="desktop,tablet"
             >
-              We
+              {help.word}
             </p>
           </div>
 
           <div className="tui-discounts__copy adm-copy">
-            <h2 id="tuition-discounts">are here to help you plan ahead</h2>
-            <p className="mt-5">
-              We know that fees are part of choosing a school, and we would rather talk about them
-              with you than leave you guessing. {site.name} does not list its fees on this page —
-              please ask the school office, and they will tell you what applies to your child.
-              Get in touch before you apply, or at any point along the way — we are always happy
-              to talk.
-            </p>
+            <h2 id="tuition-discounts">{help.heading}</h2>
+            <p className="mt-5">{inline(help.body)}</p>
           </div>
         </div>
       </Container>

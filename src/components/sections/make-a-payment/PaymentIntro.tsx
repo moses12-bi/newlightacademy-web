@@ -1,24 +1,28 @@
 import Image from "next/image";
 
+import { imageProps } from "@/components/content/image";
+import { Paragraphs } from "@/components/content/text";
 import Button from "@/components/ui/Button";
 import Container from "@/components/ui/Container";
-import { site } from "@/lib/site";
+import makeAPayment from "@/content/pages/make-a-payment";
+import { pageContent } from "@/lib/server/page-content";
 
 /**
  * post-1091 #238b138 — a cream band with the snail illustration along its
- * bottom edge: the photo on the left slides under the white copy card.
+ * bottom edge: the photo on the left slides under the white copy card. The
+ * words and the photo are editable in the portal
+ * (src/content/pages/make-a-payment.ts, section `fees`).
  */
 export default function PaymentIntro() {
+  const { fees } = pageContent(makeAPayment);
   return (
     <section className="payment-intro">
       <Container>
         <div className="payment-split">
           <div className="payment-photo payment-photo--left">
             <Image
-              src="/images/school/classroom-lesson.webp"
-              alt="A teacher in a white coat talks to a class of young pupils seated at shared wooden desks, with charts on the classroom wall"
-              width={1600}
-              height={1040}
+              {...imageProps(fees.photo)}
+              alt={fees.photo.alt}
               sizes="(max-width: 1024px) 100vw, 50vw"
               data-fx='{"translateY":{"speed":4,"affectedRange":{"start":0,"end":100}}}'
               data-fx-range="page"
@@ -28,20 +32,12 @@ export default function PaymentIntro() {
 
           <div className="payment-card">
             <h2 data-reveal="fadeIn" data-delay="200">
-              Paying school fees at {site.name}
+              {fees.heading}
             </h2>
             <div>
-              <p>
-                We know that school fees are a serious commitment for a family, and we would rather
-                explain them to you properly than leave you to work them out from a web page.
-              </p>
-              <p>
-                Please contact the school office for the current fee details and the ways you can
-                pay. We will be glad to talk them through with you and to answer any question you
-                have.
-              </p>
+              <Paragraphs text={fees.body} />
             </div>
-            <Button href="/location">Contact the school office</Button>
+            <Button href="/location">{fees.button}</Button>
           </div>
         </div>
       </Container>

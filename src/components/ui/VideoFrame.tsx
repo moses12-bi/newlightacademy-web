@@ -8,6 +8,8 @@ export interface VideoFrameProps {
   videoId: string;
   title: string;
   poster?: string;
+  /** For a poster staff replaced in the portal: the point of the photo the frame keeps in view. */
+  posterPosition?: string;
 }
 
 /** Everything the embedded player is allowed to reach for. */
@@ -20,7 +22,7 @@ const IFRAME_ALLOW =
  * click swaps in the real iframe with `autoplay=1` so the video starts straight
  * away instead of needing a second click.
  */
-export default function VideoFrame({ videoId, title, poster }: VideoFrameProps) {
+export default function VideoFrame({ videoId, title, poster, posterPosition }: VideoFrameProps) {
   const [isPlaying, setIsPlaying] = useState(false);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   /* Full-HD frame (1280x720) when no local poster is given; the 480px
@@ -62,6 +64,7 @@ export default function VideoFrame({ videoId, title, poster }: VideoFrameProps) 
             alt=""
             loading="lazy"
             className="absolute inset-0 h-full w-full object-cover"
+            style={posterPosition ? { objectPosition: posterPosition } : undefined}
           />
           <span className="relative flex h-[100px] w-[100px] items-center justify-center rounded-full border-[4px] border-white bg-transparent text-white drop-shadow-md transition-transform duration-300 group-hover:scale-110">
             {/* the glyph's optical centre sits left of its box, so nudge it right */}

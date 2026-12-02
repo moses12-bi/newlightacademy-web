@@ -6,12 +6,11 @@ import Container from "@/components/ui/Container";
 import IconBox from "@/components/ui/IconBox";
 import type { RevealDelay } from "@/components/ui/PageHero";
 import { StepNumeral, type StepNumber } from "@/components/sections/admissions/GroupIcons";
-import { site } from "@/lib/site";
+import howToApply from "@/content/pages/how-to-apply";
+import { pageContent } from "@/lib/server/page-content";
 
 interface Step {
   number: StepNumber;
-  title: string;
-  description: string;
   href: string;
   disc: string;
   titleColor?: string;
@@ -34,20 +33,20 @@ interface Step {
  *
  * The saved titles are `h4`; they are rendered as `h3` so the outline has no
  * gap, with the original 20/18/16px scale pinned in the page stylesheet.
+ *
+ * Each step's title and text are editable in the portal
+ * (src/content/pages/how-to-apply.ts, section `steps`, always four); the
+ * numeral, colours and link stay here, matched to them by position.
  */
 const STEPS: Step[] = [
   {
     number: 1,
-    title: "Get in touch",
-    description: "Contact the school office",
     href: "/daily-schedule",
     disc: "var(--color-accent-1)",
     iconSize: "58px",
   },
   {
     number: 2,
-    title: "Application",
-    description: "Tell us about your child",
     href: "/schedule-a-tour",
     disc: "var(--color-accent-2)",
     titleColor: "var(--color-accent-2)",
@@ -56,8 +55,6 @@ const STEPS: Step[] = [
   },
   {
     number: 3,
-    title: "Your questions",
-    description: "Ask us anything you need to know",
     href: "/parents",
     disc: "var(--color-brand-purple)",
     titleColor: "var(--color-brand-purple)",
@@ -66,8 +63,6 @@ const STEPS: Step[] = [
   },
   {
     number: 4,
-    title: "Deciding together",
-    description: `Whether ${site.name} is right for your child`,
     href: "/daily-schedule",
     disc: "var(--color-brand-gold)",
     titleColor: "var(--color-brand-amber)",
@@ -90,12 +85,13 @@ const STROKE_CLASS = [
 const STROKE_DELAY = ["0", "100", "100"];
 
 export default function ApplySteps() {
+  const words = pageContent(howToApply).steps.steps;
   return (
     <section className="hta-steps">
       <Container>
         <div className="hta-steps__well adm-row hta-steps__row">
           {STEPS.map((step, index) => (
-            <Fragment key={step.title}>
+            <Fragment key={step.number}>
               <div className={BOX_CLASS[index]}>
                 <IconBox
                   className="adm-step"
@@ -111,9 +107,9 @@ export default function ApplySteps() {
                       <StepNumeral value={step.number} />
                     </span>
                   }
-                  title={step.title}
+                  title={words[index].title}
                   titleTag="h3"
-                  description={step.description}
+                  description={words[index].text}
                   href={step.href}
                   reveal="fadeIn"
                   delay={step.delay}

@@ -6,12 +6,11 @@ import Container from "@/components/ui/Container";
 import IconBox from "@/components/ui/IconBox";
 import type { RevealDelay } from "@/components/ui/PageHero";
 import { StepNumeral, type StepNumber } from "@/components/sections/admissions/GroupIcons";
-import { site } from "@/lib/site";
+import admissions from "@/content/pages/admissions";
+import { pageContent } from "@/lib/server/page-content";
 
 interface Step {
   number: StepNumber;
-  title: string;
-  description: string;
   href: string;
   /** The disc colour behind the numeral. */
   disc: string;
@@ -29,20 +28,20 @@ interface Step {
  *
  * The saved titles are `h4`; they are rendered one level up so the document
  * outline stays h1 > h2 > h3 without a skipped level.
+ *
+ * Each step's title and text are editable in the portal
+ * (src/content/pages/admissions.ts, section `steps`, always three); the
+ * numeral, colours and link stay here, matched to them by position.
  */
 const STEPS: Step[] = [
   {
     number: 1,
-    title: "First step",
-    description: `Ask us about coming to see ${site.name}.`,
     href: "/schedule-a-tour",
     disc: "var(--color-accent-1)",
     iconSize: "58px",
   },
   {
     number: 2,
-    title: "Second step",
-    description: "Send us an application and tell us about your child.",
     href: "/how-to-apply",
     disc: "var(--color-accent-2)",
     titleColor: "var(--color-accent-3)",
@@ -51,8 +50,6 @@ const STEPS: Step[] = [
   },
   {
     number: 3,
-    title: "Third step",
-    description: "Ask us anything you still want to know.",
     href: "/schedule-a-tour",
     disc: "var(--color-brand-purple)",
     titleColor: "var(--color-accent-3)",
@@ -66,12 +63,13 @@ const STROKE_CLASS = ["adm-steps__stroke", "adm-steps__stroke adm-steps__stroke-
 const STROKE_DELAY = ["0", "100"];
 
 export default function AdmissionsSteps() {
+  const words = pageContent(admissions).steps.steps;
   return (
     <section className="adm-steps adm-steps--three">
       <Container>
         <div className="adm-row adm-steps__row">
           {STEPS.map((step, index) => (
-            <Fragment key={step.title}>
+            <Fragment key={step.number}>
               <div className={BOX_CLASS[index]}>
                 <IconBox
                   className="adm-step adm-step--panel"
@@ -87,9 +85,9 @@ export default function AdmissionsSteps() {
                       <StepNumeral value={step.number} />
                     </span>
                   }
-                  title={step.title}
+                  title={words[index].title}
                   titleTag="h3"
-                  description={step.description}
+                  description={words[index].text}
                   href={step.href}
                   reveal="fadeIn"
                   delay={step.delay}

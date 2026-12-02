@@ -1,8 +1,10 @@
 import Image from "next/image";
 
+import { inline } from "@/components/content/text";
 import Button from "@/components/ui/Button";
 import Container from "@/components/ui/Container";
-import { site } from "@/lib/site";
+import programs from "@/content/pages/programs";
+import { pageContent } from "@/lib/server/page-content";
 
 /** The scroll scale Elementor puts on the oversized "Our", desktop only. */
 const SENSEI_FX = '{"scale":{"direction":"in-out","speed":2,"range":{"start":0,"end":40}}}';
@@ -12,6 +14,7 @@ const SENSEI_FX = '{"scale":{"direction":"in-out","speed":2,"range":{"start":0,"
  * decorative leaves-and-tree strip that overlaps it.
  */
 export default function ProgramsPromise() {
+  const { promise } = pageContent(programs);
   return (
     <>
       <section className="programs-promise" aria-labelledby="programs-promise-title">
@@ -23,21 +26,16 @@ export default function ProgramsPromise() {
                 data-fx={SENSEI_FX}
                 data-fx-devices="desktop"
               >
-                Our
+                {promise.word}
               </p>
             </div>
 
             <div className="programs-promise__copy">
-              <h2 id="programs-promise-title">promise to families.</h2>
-              <p>
-                At {site.name}, we know childhood is a short and precious season. We believe it is our
-                responsibility to give children a school that is safe, orderly and kind: classrooms
-                where they are known by name, lessons that follow the Rwanda national curriculum,
-                and teachers who care about who a child is becoming as well as what they can do.
-              </p>
+              <h2 id="programs-promise-title">{promise.heading}</h2>
+              <p>{inline(promise.body)}</p>
               <div>
                 <Button href="/location" variant="outline">
-                  Find us
+                  {promise.button}
                 </Button>
               </div>
               <div className="programs-promise__gap" aria-hidden="true" />

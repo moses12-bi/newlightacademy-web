@@ -7,12 +7,14 @@ import ProgramsPromise from "@/components/programs/ProgramsPromise";
 import ProgramsSafety from "@/components/programs/ProgramsSafety";
 import ProgramsTuition from "@/components/programs/ProgramsTuition";
 import ProgramsVideoBand from "@/components/programs/ProgramsVideoBand";
-import { site } from "@/lib/site";
+import programs from "@/content/pages/programs";
+import { pageContent } from "@/lib/server/page-content";
 
-export const metadata: Metadata = {
-  title: "Programs",
-  description: `Nursery and primary education at ${site.name}: Baby Class, Middle Class and Top Class, then P1 to P6 following the Rwanda national curriculum, at a Christian day school in Kinyinya, Kigali.`,
-};
+/* The words, photos and search-result text are editable in the portal (src/content/pages/programs.ts). */
+export async function generateMetadata(): Promise<Metadata> {
+  const { seo } = pageContent(programs);
+  return { title: seo.title, description: seo.description };
+}
 
 export default function ProgramsPage() {
   return (

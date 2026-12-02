@@ -2,8 +2,9 @@
 
 /**
  * Every write the staff portal makes. Each action re-checks the session with
- * `requireUser()` — Server Actions are public HTTP endpoints, and the layout's
- * check does not protect them.
+ * `requireUser()`, or `requireAdmin()` for what only Administrators may do —
+ * Server Actions are public HTTP endpoints, and neither the layout's check nor
+ * a hidden link protects them.
  */
 import { revalidatePath, updateTag } from "next/cache";
 import { headers } from "next/headers";
@@ -12,21 +13,32 @@ import { after } from "next/server";
 
 import { kigaliLocalToIso } from "@/lib/admin/format";
 import {
+  createInvitation,
   createPasswordReset,
   createUser,
   deleteUser,
-  loginThrottled,
+  getUser,
+  invitationPending,
+  INVITE_LINK_DAYS,
+  isLastAdmin,
+  isRole,
+  LAST_ADMIN_ERROR,
   rateLimited,
+  requireAdmin,
   requireUser,
   RESET_LINK_MINUTES,
   resetPassword,
+  ROLE_LABELS,
   setPassword,
   signIn,
   signOut,
+  updateUser,
+  type Role,
+  type User,
 } from "@/lib/server/auth";
 import { verifyPassword } from "@/lib/server/crypto";
 import { db, logActivity } from "@/lib/server/db";
-import { sendMail, verifyMail } from "@/lib/server/mail";
+import { mailConfigured, officeRecipients, sendMail, verifyMail } from "@/lib/server/mail";
 import { deleteAttachmentFiles } from "@/lib/server/files";
 import { deleteJob, JOB_CATEGORIES, JOB_TYPES, saveJob, type JobInput } from "@/lib/server/jobs";
 import { JOB_STAGES, saveAdmissionsSettings, STUDENT_STAGES } from "@/lib/server/admissions";
@@ -39,6 +51,7 @@ import { cloudinaryCloud, withTransform } from "@/lib/server/media";
 import { SETTINGS, setSetting, siteUrl } from "@/lib/server/settings";
 import { saveSiteDetails, SOCIAL_NETWORKS } from "@/lib/server/site-details";
 import { addStaff, moveStaff, removeStaff, updateStaff, type StaffInput } from "@/lib/server/staff";
+import { isEmailAddress, safeNext } from "@/lib/server/validate";
 import { site } from "@/lib/site";
 import {
   cancelSocialPost,
@@ -57,16 +70,6 @@ function str(form: FormData, key: string): string {
   return typeof value === "string" ? value.trim() : "";
 }
 
-/**
- * A plausible email address. Capped at 254 characters (the longest an address
- * can be), and written so the pattern runs in linear time: the earlier
- * /^[^\s@]+@[^\s@]+\.[^\s@]+$/ backtracked quadratically, so one long run of
- * dots posted to a public form could hold the server for hours.
- */
-function isEmailAddress(value: string): boolean {
-  return value.length <= 254 && /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/.test(value);
-}
-
 function withFlash(path: string, kind: "ok" | "error", message: string): string {
   const url = new URL(path, "http://portal.local");
   url.searchParams.set(kind, message);
@@ -74,19 +77,19 @@ function withFlash(path: string, kind: "ok" | "error", message: string): string 
   return `${url.pathname}${url.search}${url.hash}`;
 }
 
-function safeNext(next: string): string {
-  return next.startsWith("/admin") && !next.startsWith("//") ? next : "/admin";
-}
-
 /* ---------------------------------------------------------------- auth -- */
 
 export async function loginAction(_prev: string | null, form: FormData): Promise<string | null> {
   const email = str(form, "email");
   const password = typeof form.get("password") === "string" ? (form.get("password") as string) : "";
-  const ip = ((await headers()).get("x-forwarded-for") ?? "").split(",")[0].trim();
-  const key = `${email.toLowerCase()}|${ip}`;
-  if (loginThrottled(key)) return "Too many attempts. Wait 15 minutes and try again.";
-  if (!email || !password || !(await signIn(email, password, key))) return "That email and password do not match.";
+  /* What cannot be an address (no "@", or longer than one can be) is answered
+     like a wrong password, before it is used for anything. Deliberately not the
+     full isEmailAddress check: the first account comes from ADMIN_EMAIL, which
+     no form ever checked, and must always be able to sign in. */
+  const plausible = email.length <= 254 && email.includes("@");
+  const result = plausible && password ? await signIn(email, password, await clientIp()) : "wrong";
+  if (result === "throttled") return "Too many attempts. Wait 15 minutes and try again.";
+  if (result === "wrong") return "That email and password do not match.";
   redirect(safeNext(str(form, "next")));
 }
 
@@ -99,13 +102,73 @@ async function clientIp(): Promise<string> {
   return ((await headers()).get("x-forwarded-for") ?? "").split(",")[0].trim();
 }
 
+/* Where an emailed reset or invitation link lands. Built from the configured
+   site address, never from the request, so a forged Host header cannot point
+   it somewhere else. */
+function passwordLink(token: string): string {
+  return `${siteUrl()}/admin/reset-password?token=${encodeURIComponent(token)}`;
+}
+
+/**
+ * The password reset email, for "Forgot your password?" and for an
+ * Administrator's "Send password reset link" on Users. The Email log, which
+ * everyone who can sign in may read, keeps it with the link left out.
+ */
+function emailResetLink(token: string, user: User, sentBy: number | null = null) {
+  const body = (linkLine: string) =>
+    [
+      `Hello ${user.name},`,
+      "",
+      `Someone asked to reset the password for your account on the ${site.name} staff portal (${user.email}).`,
+      "",
+      `To choose a new password, open this link within the next ${RESET_LINK_MINUTES} minutes:`,
+      "",
+      linkLine,
+      "",
+      "The link works once. If you did not ask for this, ignore this email: your password stays as it is.",
+      "",
+      `— ${site.name} staff portal`,
+    ].join("\n");
+  return sendMail({
+    to: user.email,
+    subject: `Reset your password for the ${site.name} staff portal`,
+    text: body(passwordLink(token)),
+    logText: body("[The reset link is left out of this log.]"),
+    sentBy,
+  });
+}
+
+/** The invitation to a new account, with a link to choose its first password; kept out of the Email log the same way. */
+function emailInvitation(token: string, user: User, from: User) {
+  const body = (linkLine: string) =>
+    [
+      `Hello ${user.name},`,
+      "",
+      `${from.name} has added you to the ${site.name} staff portal. You will sign in with this email address (${user.email}).`,
+      "",
+      `To choose your password, open this link within the next ${INVITE_LINK_DAYS} days:`,
+      "",
+      linkLine,
+      "",
+      `The link works once. After that, sign in at ${siteUrl()}/admin. If you were not expecting this email, ignore it.`,
+      "",
+      `— ${site.name} staff portal`,
+    ].join("\n");
+  return sendMail({
+    to: user.email,
+    subject: `Your account on the ${site.name} staff portal`,
+    text: body(passwordLink(token)),
+    logText: body("[The invitation link is left out of this log.]"),
+    sentBy: from.id,
+  });
+}
+
 /**
  * "Forgot your password?" — public, like sign-in. The visitor always gets the
- * same answer whether or not the email has an account, and the email goes out
- * after the response (`after`), so neither the reply nor its timing tells
- * anyone who has an account. The link is built from the configured site
- * address, never from the request, so a forged Host header cannot point it
- * somewhere else.
+ * same answer whether or not the email has an account. Everything that
+ * depends on the account (finding it, writing the link, the email and the
+ * log) happens after the response (`after`), so neither the reply nor its
+ * timing tells anyone who has an account.
  */
 export async function requestPasswordResetAction(_prev: string | null, form: FormData): Promise<string | null> {
   const email = str(form, "email").toLowerCase();
@@ -119,36 +182,18 @@ export async function requestPasswordResetAction(_prev: string | null, form: For
     return "Too many requests for this address. Wait an hour and try again.";
   }
 
-  const reset = createPasswordReset(email);
-  if (reset) {
-    const { token, user } = reset;
-    const link = `${siteUrl()}/admin/reset-password?token=${encodeURIComponent(token)}`;
-    const body = (linkLine: string) =>
-      [
-        `Hello ${user.name},`,
-        "",
-        `Someone asked to reset the password for your account on the ${site.name} staff portal (${user.email}).`,
-        "",
-        `To choose a new password, open this link within the next ${RESET_LINK_MINUTES} minutes:`,
-        "",
-        linkLine,
-        "",
-        "The link works once. If you did not ask for this, ignore this email: your password stays as it is.",
-        "",
-        `— ${site.name} staff portal`,
-      ].join("\n");
-    after(async () => {
-      await sendMail({
-        to: user.email,
-        subject: `Reset your password for the ${site.name} staff portal`,
-        text: body(link),
-        logText: body("[The reset link is left out of this log.]"),
-      });
-      /* Anyone can ask from the public page, so this records what happened to
-         the account, not that its owner asked. */
-      logActivity(user.id, "was sent a password reset link");
-    });
-  }
+  after(async () => {
+    /* An invitation still waiting to be used is left alone: a reset link would
+       replace it, so anyone who knows the address could cancel it from this
+       public page. The invitee uses the invitation, or asks an Administrator
+       to resend it; once it has expired, this page sends a link as usual. */
+    const reset = invitationPending(email) ? null : createPasswordReset(email);
+    if (!reset) return;
+    await emailResetLink(reset.token, reset.user);
+    /* Anyone can ask from the public page, so this records what happened to
+       the account, not that its owner asked. */
+    logActivity(reset.user.id, "was sent a password reset link");
+  });
   redirect("/admin/forgot-password?sent=1");
 }
 
@@ -162,7 +207,7 @@ export async function resetPasswordAction(_prev: string | null, form: FormData):
   if (rateLimited(`reset-use|${await clientIp()}`, 10, 15 * 60 * 1000)) return "Too many attempts. Wait 15 minutes and try again.";
   const user = resetPassword(token, password);
   if (!user) return "This link has expired, has already been used, or was replaced by a newer one. Ask for a new one.";
-  logActivity(user.id, "reset password with an emailed link");
+  logActivity(user.id, user.invited ? "accepted the invitation and chose a password" : "reset password with an emailed link");
   /* Whoever is signed in on this browser now (a colleague, on a shared office
      computer) is signed out, so the sign-in page shows the confirmation instead
      of sending this person on to the colleague's dashboard. */
@@ -220,8 +265,7 @@ export async function setStageAction(form: FormData): Promise<void> {
     if (message.status === "new") setMessageStatus(id, "read");
     logActivity(user.id, `application → ${stage}`, message.name);
   }
-  const back = str(form, "back");
-  redirect(withFlash(back.startsWith("/admin/") ? back : `/admin/inbox/${id}`, "ok", `Moved to “${stage}”.`));
+  redirect(withFlash(safeNext(str(form, "back"), `/admin/inbox/${id}`), "ok", `Moved to “${stage}”.`));
 }
 
 export async function saveAdmissionsAction(_prev: string | null, form: FormData): Promise<string | null> {
@@ -485,7 +529,7 @@ export async function retrySocialPostAction(form: FormData): Promise<void> {
 }
 
 export async function disconnectAction(form: FormData): Promise<void> {
-  const user = await requireUser();
+  const user = await requireAdmin("Only administrators can disconnect social media accounts.");
   const which = str(form, "provider");
   const keys: Record<string, string[]> = {
     meta: ["FACEBOOK_PAGE_TOKEN", "INSTAGRAM_USER_ID"],
@@ -531,6 +575,16 @@ export async function addReviewAction(_prev: string | null, form: FormData): Pro
 
 /* --------------------------------------------------------- inbox/email -- */
 
+/**
+ * Where parents' answers to staff email go: the office ("Deliver website
+ * enquiries to"). The mailbox the portal sends from holds every reset and
+ * invitation link in its Sent folder, so it should be one only Administrators
+ * open; replies still reach the office when it is.
+ */
+function officeReplyTo(): string | undefined {
+  return officeRecipients() || undefined;
+}
+
 export async function messageStatusAction(form: FormData): Promise<void> {
   await requireUser();
   const id = Number(str(form, "id"));
@@ -562,6 +616,7 @@ export async function replyAction(_prev: string | null, form: FormData): Promise
   if (!body) return "Write a reply first.";
   const result = await sendMail({
     to: message.email,
+    replyTo: officeReplyTo(),
     subject: str(form, "subject") || "Your enquiry to New Light Academy",
     text: body,
     messageId: id,
@@ -573,18 +628,25 @@ export async function replyAction(_prev: string | null, form: FormData): Promise
   redirect(withFlash(`/admin/inbox/${id}`, "ok", "Reply sent."));
 }
 
+/* Compose sends to at most this many people at a time. */
+const MAX_RECIPIENTS = 50;
+
 export async function composeEmailAction(_prev: string | null, form: FormData): Promise<string | null> {
   const user = await requireUser();
   const to = str(form, "to");
+  /* Room for the most addresses allowed, each at its longest (254 characters)
+     followed by a separator such as ", "; anything longer is refused before it
+     is split or checked. */
+  if (to.length > MAX_RECIPIENTS * 256) return `The To field is too long: send to at most ${MAX_RECIPIENTS} people at a time.`;
   const recipients = to.split(/[,;\s]+/).filter(Boolean);
-  if (!recipients.length || recipients.some((address) => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address))) {
+  if (!recipients.length || recipients.some((address) => !isEmailAddress(address))) {
     return "Enter one or more valid email addresses.";
   }
-  if (recipients.length > 50) return "Send to at most 50 people at a time.";
+  if (recipients.length > MAX_RECIPIENTS) return `Send to at most ${MAX_RECIPIENTS} people at a time.`;
   const subject = str(form, "subject");
   const body = str(form, "body");
   if (!subject || !body) return "Subject and message are required.";
-  const result = await sendMail({ to: recipients.join(", "), subject, text: body, sentBy: user.id });
+  const result = await sendMail({ to: recipients.join(", "), replyTo: officeReplyTo(), subject, text: body, sentBy: user.id });
   if (!result.ok) return `Not sent: ${result.error}`;
   logActivity(user.id, "sent email", `${subject} → ${recipients.length} recipient(s)`);
   redirect(withFlash("/admin/email", "ok", "Email sent."));
@@ -593,7 +655,7 @@ export async function composeEmailAction(_prev: string | null, form: FormData): 
 /* ------------------------------------------------------------ settings -- */
 
 export async function saveSettingsAction(form: FormData): Promise<void> {
-  const user = await requireUser();
+  const user = await requireAdmin("Only administrators can change settings.");
   const group = str(form, "group");
   for (const def of SETTINGS.filter((entry) => entry.group === group)) {
     if (def.secret) {
@@ -609,7 +671,7 @@ export async function saveSettingsAction(form: FormData): Promise<void> {
 }
 
 export async function testEmailAction(form: FormData): Promise<void> {
-  const user = await requireUser();
+  const user = await requireAdmin("Only administrators can send a test email from Settings.");
   const problem = await verifyMail();
   if (problem) redirect(withFlash("/admin/settings#email", "error", `SMTP check failed: ${problem}`));
   const to = str(form, "to") || user.email;
@@ -624,33 +686,169 @@ export async function testEmailAction(form: FormData): Promise<void> {
   );
 }
 
-export async function addUserAction(_prev: string | null, form: FormData): Promise<string | null> {
-  const user = await requireUser();
-  const email = str(form, "email");
+/* ---------------------------------------------------------------- users -- */
+
+/* Users is for Administrators only: every action here starts with requireAdmin. */
+const USERS_REFUSAL = "Only administrators can add, change or remove users.";
+
+/*
+ * An account's id is used again after the account is removed, so every Users
+ * form also sends the email address the page showed for it (`expect`). A form
+ * from a page opened before a change must not act on whichever account has
+ * that id now.
+ */
+const ACCOUNT_CHANGED = "That account has changed since this page was opened. Reload the page and try again.";
+
+function isAccountShown(account: User, form: FormData): boolean {
+  return account.email.toLowerCase() === str(form, "expect").toLowerCase();
+}
+
+/** Name, email and role from the add and edit forms; `role` stands in when the form sends none. */
+function accountInput(form: FormData, role = ""): { name: string; email: string; role: Role } | string {
+  const name = str(form, "name").slice(0, 120);
+  const email = str(form, "email").toLowerCase();
+  const chosen = str(form, "role") || role;
+  if (!name) return "Enter their name.";
   if (!isEmailAddress(email)) return "Enter a valid email address.";
+  if (!isRole(chosen)) return "Choose Administrator or Editor.";
+  return { name, email, role: chosen };
+}
+
+/**
+ * Users → Add a user. By default an emailed invitation: the account has no
+ * usable password until its owner chooses one through the link. Otherwise a
+ * temporary password, which the Administrator passes on in person.
+ */
+export async function addUserAction(_prev: string | null, form: FormData): Promise<string | null> {
+  const me = await requireAdmin(USERS_REFUSAL);
+  const input = accountInput(form);
+  if (typeof input === "string") return input;
+  const invite = str(form, "how") !== "password";
+  /* Passwords are taken exactly as typed: no trimming. */
+  const password = String(form.get("password") ?? "");
+  if (invite && !mailConfigured()) {
+    return "Outgoing email is not set up, so an invitation cannot be sent. Set a temporary password instead.";
+  }
+  if (!invite && password.length < 10) return "The temporary password must be at least 10 characters.";
   try {
-    createUser(email, str(form, "name"), String(form.get("password") ?? ""));
+    createUser(input.email, input.name, invite ? null : password, input.role);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     return message.includes("UNIQUE") ? "There is already an account with that email." : message;
   }
-  logActivity(user.id, "added staff account", email);
-  redirect(withFlash("/admin/settings/users", "ok", `Account created for ${email}.`));
+  const who = `${input.email} (${ROLE_LABELS[input.role]})`;
+  if (!invite) {
+    logActivity(me.id, "added user", who);
+    redirect(withFlash("/admin/users", "ok", `Account created for ${input.email}. Give them the temporary password privately.`));
+  }
+  logActivity(me.id, "invited user", who);
+  const link = createInvitation(input.email);
+  const sent = link ? await emailInvitation(link.token, link.user, me) : null;
+  if (!sent?.ok) {
+    const why = sent ? `: ${sent.error}` : "";
+    redirect(
+      withFlash("/admin/users", "error", `Account created for ${input.email}, but the invitation was not sent${why}. Try “Resend invitation”.`),
+    );
+  }
+  redirect(withFlash("/admin/users", "ok", `Invitation sent to ${input.email}. The link works for ${INVITE_LINK_DAYS} days.`));
 }
 
-export async function removeUserAction(form: FormData): Promise<void> {
-  const user = await requireUser();
-  const id = Number(str(form, "id"));
-  if (id === user.id) redirect(withFlash("/admin/settings/users", "error", "You cannot remove your own account."));
-  deleteUser(id);
-  logActivity(user.id, "removed staff account", String(id));
-  redirect(withFlash("/admin/settings/users", "ok", "Account removed."));
+/** Users → Edit: name, email and role. Nobody can change their own role, and the last Administrator stays one. */
+export async function saveUserAction(_prev: string | null, form: FormData): Promise<string | null> {
+  const me = await requireAdmin(USERS_REFUSAL);
+  const account = getUser(Number(str(form, "id")));
+  if (!account) return "That account no longer exists.";
+  if (!isAccountShown(account, form)) return ACCOUNT_CHANGED;
+  /* Your own role is shown locked, and a disabled field is not sent: none means unchanged. */
+  const input = accountInput(form, account.role);
+  if (typeof input === "string") return input;
+  if (input.role !== account.role && account.id === me.id) return "You cannot change your own role. Another Administrator can.";
+  try {
+    updateUser(account.id, input);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    return message.includes("UNIQUE") ? "There is already an account with that email." : message;
+  }
+  const newEmail = input.email !== account.email;
+  if (newEmail || input.name !== account.name) {
+    logActivity(me.id, "edited user", newEmail ? `${account.email} → ${input.email}` : input.email);
+  }
+  if (input.role !== account.role) {
+    logActivity(me.id, "changed role", `${input.email}: ${ROLE_LABELS[account.role]} → ${ROLE_LABELS[input.role]}`);
+  }
+  redirect(
+    withFlash(
+      "/admin/users",
+      "ok",
+      /* Your own new address is spelled out: a typo there is noticed while you are
+         still signed in, not when the session ends and sign-in fails. */
+      newEmail && account.id === me.id
+        ? `Saved. From now on you sign in with ${input.email}.`
+        : newEmail && account.invited
+          ? `Saved. The invitation sent to ${account.email} no longer works: use “Resend invitation” to send one to ${input.email}.`
+          : "Saved.",
+    ),
+  );
 }
+
+/**
+ * Users → "Send password reset link": the same email and one-hour link as
+ * "Forgot your password?". For an account that has not chosen a password yet,
+ * "Resend invitation" sends a fresh invitation instead. Either replaces any
+ * earlier link.
+ */
+export async function sendUserLinkAction(form: FormData): Promise<void> {
+  const me = await requireAdmin(USERS_REFUSAL);
+  const account = getUser(Number(str(form, "id")));
+  if (!account) redirect(withFlash("/admin/users", "error", "That account no longer exists."));
+  if (!isAccountShown(account, form)) redirect(withFlash("/admin/users", "error", ACCOUNT_CHANGED));
+  if (!mailConfigured()) {
+    redirect(withFlash("/admin/users", "error", "Outgoing email is not set up (Settings → Email), so no link can be sent."));
+  }
+  const link = account.invited ? createInvitation(account.email) : createPasswordReset(account.email);
+  if (!link) redirect(withFlash("/admin/users", "error", "That account no longer exists."));
+  const sent = account.invited
+    ? await emailInvitation(link.token, link.user, me)
+    : await emailResetLink(link.token, link.user, me.id);
+  if (!sent.ok) redirect(withFlash("/admin/users", "error", `Not sent: ${sent.error}`));
+  logActivity(me.id, account.invited ? "resent an invitation" : "sent a password reset link", account.email);
+  redirect(
+    withFlash(
+      "/admin/users",
+      "ok",
+      account.invited
+        ? `New invitation sent to ${account.email}. The link works for ${INVITE_LINK_DAYS} days.`
+        : `Password reset link sent to ${account.email}. It works for ${RESET_LINK_MINUTES} minutes.`,
+    ),
+  );
+}
+
+/** Users → Remove. Never your own account, and never the last Administrator. */
+export async function removeUserAction(form: FormData): Promise<void> {
+  const me = await requireAdmin(USERS_REFUSAL);
+  const account = getUser(Number(str(form, "id")));
+  if (!account) redirect(withFlash("/admin/users", "error", "That account no longer exists."));
+  if (!isAccountShown(account, form)) redirect(withFlash("/admin/users", "error", ACCOUNT_CHANGED));
+  if (account.id === me.id) redirect(withFlash("/admin/users", "error", "You cannot remove your own account."));
+  if (isLastAdmin(account.id)) redirect(withFlash("/admin/users", "error", LAST_ADMIN_ERROR));
+  deleteUser(account.id);
+  logActivity(me.id, "removed user", account.email);
+  redirect(withFlash("/admin/users", "ok", `Removed ${account.email}. They can no longer sign in.`));
+}
+
+/* ----------------------------------------------------------- my account -- */
 
 export async function changePasswordAction(_prev: string | null, form: FormData): Promise<string | null> {
   const user = await requireUser();
-  const row = db().prepare("SELECT password_hash FROM users WHERE id = ?").get(user.id) as { password_hash: string };
-  if (!verifyPassword(String(form.get("current") ?? ""), row.password_hash)) return "Your current password is not right.";
+  const storedHash = () =>
+    (db().prepare("SELECT password_hash FROM users WHERE id = ?").get(user.id) as { password_hash: string } | undefined)
+      ?.password_hash ?? "";
+  const hash = storedHash();
+  /* Read again after the check, which takes a moment: the password may have
+     been changed meanwhile, from another browser. */
+  if (!(await verifyPassword(String(form.get("current") ?? ""), hash)) || storedHash() !== hash) {
+    return "Your current password is not right.";
+  }
   const next = String(form.get("password") ?? "");
   if (next !== String(form.get("confirm") ?? "")) return "The new passwords do not match.";
   try {

@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import AdminNav from "@/components/admin/AdminNav";
-import { requireUser } from "@/lib/server/auth";
+import { requireUser, ROLE_LABELS } from "@/lib/server/auth";
 import { db } from "@/lib/server/db";
 import { countNewMessages } from "@/lib/server/messages";
 import { site } from "@/lib/site";
@@ -29,10 +29,13 @@ export default async function PortalLayout({ children }: { children: ReactNode }
             <small>Staff portal</small>
           </span>
         </Link>
-        <AdminNav counts={{ inbox: countNewMessages(), reviews: pendingReviews, applications: newApplications }} />
+        <AdminNav
+          role={user.role}
+          counts={{ inbox: countNewMessages(), reviews: pendingReviews, applications: newApplications }}
+        />
         <div className="adm-side-foot">
           <span>
-            Signed in as <b>{user.name}</b>
+            Signed in as <b>{user.name}</b> ({ROLE_LABELS[user.role]})
           </span>
           <a href="/" target="_blank" rel="noreferrer">
             View website ↗

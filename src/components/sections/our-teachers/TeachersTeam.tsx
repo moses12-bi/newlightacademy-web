@@ -1,9 +1,12 @@
 import Image from "next/image";
 
+import { imageProps } from "@/components/content/image";
 import Container from "@/components/ui/Container";
 import type { RevealDelay } from "@/components/ui/PageHero";
+import ourTeachers from "@/content/pages/our-teachers";
+import { pageContent } from "@/lib/server/page-content";
 
-import { DEFAULT_TEAM, TEAM_GROUP_PHOTO, type TeamMember } from "./team-data";
+import { DEFAULT_TEAM, type TeamMember } from "./team-data";
 
 /* Entrance stagger, repeating for longer teams. */
 const DELAYS: (RevealDelay | undefined)[] = [undefined, "200", "400", "600"];
@@ -20,14 +23,15 @@ const DELAYS: (RevealDelay | undefined)[] = [undefined, "200", "400", "600"];
  * no confirmed name shows the photograph alone rather than a guessed caption.
  */
 export default function TeachersTeam({ members = DEFAULT_TEAM }: { members?: TeamMember[] }) {
+  const { team } = pageContent(ourTeachers);
   return (
     <>
       <section className="teachers-band">
         <Container>
           <div className="teachers-band__inner">
             {/* #15848fb — decorative display word, no reveal in the save. */}
-            <p className="teachers-display">Our</p>
-            <h2>teachers are patient and known to every child.</h2>
+            <p className="teachers-display">{team.display}</p>
+            <h2>{team.heading}</h2>
           </div>
         </Container>
       </section>
@@ -36,13 +40,11 @@ export default function TeachersTeam({ members = DEFAULT_TEAM }: { members?: Tea
         <Container>
           <figure className="team-group" data-reveal="fadeIn">
             <Image
-              src={TEAM_GROUP_PHOTO.src}
-              alt={TEAM_GROUP_PHOTO.alt}
-              width={TEAM_GROUP_PHOTO.width}
-              height={TEAM_GROUP_PHOTO.height}
+              {...imageProps(team.photo)}
+              alt={team.photo.alt}
               sizes="(min-width: 1300px) 1260px, 100vw"
             />
-            <figcaption className="team-group__caption">Our teaching team</figcaption>
+            <figcaption className="team-group__caption">{team.caption}</figcaption>
           </figure>
 
           {members.length > 0 ? (

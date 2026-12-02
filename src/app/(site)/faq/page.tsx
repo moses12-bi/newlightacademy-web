@@ -1,17 +1,20 @@
 import type { Metadata } from "next";
 import type { CSSProperties } from "react";
 
+import { inline } from "@/components/content/text";
 import FaqGroups from "@/components/sections/faq/FaqGroups";
 import PageHero from "@/components/ui/PageHero";
-import { site } from "@/lib/site";
+import faq from "@/content/pages/faq";
+import { pageContent } from "@/lib/server/page-content";
 
-export const metadata: Metadata = {
-  title: "FAQ",
-  description:
-    `Answers about ${site.name} — the school itself, our nursery and primary classes, learning and care, admissions, and the practical questions parents ask first.`,
-};
+/* The words and search-result text are editable in the portal (src/content/pages/faq.ts). */
+export async function generateMetadata(): Promise<Metadata> {
+  const { seo } = pageContent(faq);
+  return { title: seo.title, description: seo.description };
+}
 
 export default function FaqPage() {
+  const { hero } = pageContent(faq);
   return (
     <>
       {/* post-1068 #99e3143: cream band with a white wave top and bottom, plus a
@@ -19,13 +22,8 @@ export default function FaqPage() {
       <PageHero
         className="adm-hero"
         style={{ "--adm-hero-mb-md": "100px", "--adm-hero-mb-sm": "50px" } as CSSProperties}
-        title="FAQ"
-        lead={
-          <p>
-            Still wondering about something? Contact us and we’ll be happy to help. We would love
-            to hear from you.
-          </p>
-        }
+        title={hero.heading}
+        lead={<p>{inline(hero.lead)}</p>}
         image={{
           src: "/images/fox-color.svg",
           alt: "",

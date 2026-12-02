@@ -8,7 +8,7 @@ import type { CSSProperties } from "react";
 import MobileNav from "@/components/layout/MobileNav";
 import Button from "@/components/ui/Button";
 import { ChevronDownIcon, PhoneIcon } from "@/components/ui/icons";
-import { mainNav } from "@/lib/navigation";
+import type { NavItem } from "@/lib/navigation";
 import { site } from "@/lib/site";
 
 /**
@@ -27,9 +27,16 @@ export interface HeaderProps {
   /** From the portal's School details; empty hides the number. */
   phone: string;
   phoneHref: string;
+  /**
+   * The menu, labelled, and the "Book a Visit" button's words. Both are editable
+   * in the portal (src/content/pages/site.ts), and only the server can read the
+   * edits, so SiteChrome passes them in.
+   */
+  menu: readonly NavItem[];
+  button: string;
 }
 
-export default function Header({ phone, phoneHref }: HeaderProps) {
+export default function Header({ phone, phoneHref, menu, button }: HeaderProps) {
   const pathname = usePathname();
   return (
     <header className="sticky top-0 z-50 w-full bg-accent-5">
@@ -55,7 +62,7 @@ export default function Header({ phone, phoneHref }: HeaderProps) {
             the menu starts at x=182 on a 1440px viewport, not centred in the row. */}
         <nav aria-label="Main" className="hidden self-stretch min-[1025px]:ml-[36px] min-[1025px]:block">
           <ul className="flex h-full items-stretch">
-            {mainNav.map((item) => {
+            {menu.map((item) => {
               const accentStyle: AccentStyle = {
                 "--nav-accent": item.accent ?? FALLBACK_ACCENT,
               };
@@ -121,11 +128,11 @@ export default function Header({ phone, phoneHref }: HeaderProps) {
             </a>
           ) : null}
           <Button href="/schedule-a-tour" className="whitespace-nowrap">
-            Book a Visit
+            {button}
           </Button>
         </div>
 
-        <div className="ml-auto min-[1025px]:hidden"><MobileNav phone={phone} phoneHref={phoneHref} /></div>
+        <div className="ml-auto min-[1025px]:hidden"><MobileNav phone={phone} phoneHref={phoneHref} menu={menu} button={button} /></div>
       </div>
     </header>
   );

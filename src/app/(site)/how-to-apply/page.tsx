@@ -1,21 +1,24 @@
 import type { Metadata } from "next";
 import type { CSSProperties } from "react";
 
+import { inline } from "@/components/content/text";
 import ApplyChoices from "@/components/sections/how-to-apply/ApplyChoices";
 import ApplyForm from "@/components/sections/how-to-apply/ApplyForm";
 import ApplySteps from "@/components/sections/how-to-apply/ApplySteps";
 import PageHero from "@/components/ui/PageHero";
+import howToApply from "@/content/pages/how-to-apply";
 import { admissionsSettings, CLASSES } from "@/lib/server/admissions";
 import { ACCEPTED_EXTENSIONS } from "@/lib/server/files";
-import { site } from "@/lib/site";
+import { pageContent } from "@/lib/server/page-content";
 
-export const metadata: Metadata = {
-  title: "How to Apply",
-  description:
-    `Welcome to ${site.name}. Ask us about the school, ask about visiting, or tell us about your child.`,
-};
+/* The words and search-result text are editable in the portal (src/content/pages/how-to-apply.ts). */
+export async function generateMetadata(): Promise<Metadata> {
+  const { seo } = pageContent(howToApply);
+  return { title: seo.title, description: seo.description };
+}
 
 export default function HowToApplyPage() {
+  const { hero } = pageContent(howToApply);
   return (
     <>
       {/* post-1064 #ee8cd9b: cream band with a white wave top and bottom, and a
@@ -29,13 +32,8 @@ export default function HowToApplyPage() {
             "--adm-hero-mb-sm": "50px",
           } as CSSProperties
         }
-        title="How to Apply"
-        lead={
-          <p>
-            Welcome to {site.name}. We look forward to getting to know you, your child and your
-            family.
-          </p>
-        }
+        title={hero.heading}
+        lead={<p>{inline(hero.lead)}</p>}
         image={{
           src: "/images/home/illustration-people-3.svg",
           alt: "",

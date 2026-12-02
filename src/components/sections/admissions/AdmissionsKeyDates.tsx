@@ -1,6 +1,9 @@
 import Link from "next/link";
 
+import { inline } from "@/components/content/text";
 import Container from "@/components/ui/Container";
+import admissions from "@/content/pages/admissions";
+import { pageContent } from "@/lib/server/page-content";
 
 /**
  * "Key dates" — post-2461 #aa3d687.
@@ -15,39 +18,43 @@ import Container from "@/components/ui/Container";
  * intake dates or fee arrangements for this school, so the dated lines are
  * replaced with the honest instruction to ask the office; nothing here is
  * invented and nothing goes stale.
+ *
+ * The words are editable in the portal (src/content/pages/admissions.ts,
+ * section `start`); the structure and the link targets stay here.
  */
 export default function AdmissionsKeyDates() {
+  const { start } = pageContent(admissions);
   return (
     <section className="adm-band adm-band--cream adm-dates" aria-labelledby="admissions-key-dates">
       <Container>
         <div className="adm-row adm-row--wide">
           <div className="adm-dates__label">
-            <h2 id="admissions-key-dates">Where to start</h2>
+            <h2 id="admissions-key-dates">{start.heading}</h2>
           </div>
 
           <div className="adm-dates__col adm-copy adm-stack">
             <p>
-              <strong>Come and see us ( nursery &amp; primary )</strong>
+              <strong>{start.visitTitle}</strong>
               <br />
-              <Link href="/schedule-a-tour">Ask about visiting</Link>
+              <Link href="/schedule-a-tour">{start.visitLink}</Link>
             </p>
           </div>
 
           <div className="adm-dates__col adm-dates__col--b adm-copy adm-stack">
-            <p>Ask us which places are open.</p>
+            <p>{inline(start.applyNote)}</p>
             <p>
-              <strong>Applying for a place</strong>
+              <strong>{start.applyTitle}</strong>
               <br />
-              <Link href="/how-to-apply">See how to apply</Link>
+              <Link href="/how-to-apply">{start.applyLink}</Link>
             </p>
           </div>
 
           <div className="adm-dates__col adm-dates__col--c adm-copy adm-stack">
-            <p>Confirmed with the school office.</p>
+            <p>{inline(start.feesNote)}</p>
             <p>
-              <strong>Fees and arrangements</strong>{" "}
+              <strong>{start.feesTitle}</strong>{" "}
               <br />
-              <Link href="/tuition">Ask about fees</Link>
+              <Link href="/tuition">{start.feesLink}</Link>
             </p>
           </div>
         </div>

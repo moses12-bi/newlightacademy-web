@@ -5,13 +5,14 @@ import HealthAndSafety from "@/components/sections/HealthAndSafety";
 import OurCommunity from "@/components/sections/OurCommunity";
 import OurGraduates from "@/components/sections/OurGraduates";
 import OurHistory from "@/components/sections/OurHistory";
-import { site } from "@/lib/site";
+import about from "@/content/pages/about";
+import { pageContent } from "@/lib/server/page-content";
 
-export const metadata: Metadata = {
-  title: "About",
-  description:
-    `A Christian nursery and primary day school in Kinyinya, Gasabo. Meet ${site.name}: what we believe, how we care for children and how we prepare them for primary school and for the PLE.`,
-};
+/* The words, photos and search-result text are editable in the portal (src/content/pages/about.ts). */
+export async function generateMetadata(): Promise<Metadata> {
+  const { seo } = pageContent(about);
+  return { title: seo.title, description: seo.description };
+}
 
 export default function AboutPage() {
   return (

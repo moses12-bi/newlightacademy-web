@@ -1,9 +1,11 @@
 import type { CSSProperties } from "react";
 
+import { inline } from "@/components/content/text";
 import { CheckSquareIcon, HandsHelpingIcon } from "@/components/programs/icons";
 import Container from "@/components/ui/Container";
 import FlipBox from "@/components/ui/FlipBox";
-import { site } from "@/lib/site";
+import programs from "@/content/pages/programs";
+import { pageContent } from "@/lib/server/page-content";
 
 /** The scroll scale on the oversized "The", desktop only (range 0-30 here). */
 const SENSEI_FX = '{"scale":{"direction":"in-out","speed":2,"range":{"start":0,"end":30}}}';
@@ -19,25 +21,24 @@ const CARD_BASE = {
 
 /**
  * post-46 #b4abadf and #38d4645: "The <school> difference" and the three flip
- * boxes that link on to /tuition, /our-teachers and /admissions.
+ * boxes that link on to /tuition, /our-teachers and /admissions. Their words
+ * are the `difference` cards of src/content/pages/programs.ts, in that order;
+ * each card's accessible name is its title, so it follows an edited title.
  */
 export default function ProgramsDifference() {
+  const { difference } = pageContent(programs);
+  const [tuitionCard, teachersCard, admissionsCard] = difference.cards;
   return (
     <section aria-labelledby="programs-difference-title">
       <Container>
         <div className="programs-difference">
           <p className="program-sensei" data-fx={SENSEI_FX} data-fx-devices="desktop">
-            The
+            {difference.word}
           </p>
           <h2 id="programs-difference-title" className="programs-difference__heading">
-            {site.name} difference
+            {difference.heading}
           </h2>
-          <p className="programs-difference__text">
-            We are a Christian day school in Kinyinya, accredited by NESA for pre-primary and
-            primary education. What we offer is simple, and we try to do it well: careful teaching
-            that follows the national curriculum, a school where children feel safe and known, and
-            an open door to the families who trust us with their children.
-          </p>
+          <p className="programs-difference__text">{inline(difference.body)}</p>
         </div>
 
         <div className="programs-cards">
@@ -51,15 +52,14 @@ export default function ProgramsDifference() {
               effect="slide"
               direction="left"
               heights={{ desktop: 330, tablet: 408, mobile: 408 }}
-              label="A Welcome for Every Family"
+              label={tuitionCard.title}
               style={{ ...CARD_BASE, "--w-flipbox-front-bg": "var(--color-accent-8)" } as CSSProperties}
               front={{
                 icon: <HandsHelpingIcon />,
-                title: "A Welcome for Every Family",
-                description:
-                  "An inclusive school, where questions about a child’s progress or settling in are always welcome.",
+                title: tuitionCard.title,
+                description: inline(tuitionCard.text, { links: false }),
               }}
-              back={{ button: { label: "Learn more", href: "/tuition" } }}
+              back={{ button: { label: tuitionCard.button, href: "/tuition" } }}
             />
           </div>
 
@@ -67,7 +67,7 @@ export default function ProgramsDifference() {
             <FlipBox
               effect="fade"
               heights={{ desktop: 458, tablet: 490, mobile: 450 }}
-              label="Teachers Who Know Your Child"
+              label={teachersCard.title}
               style={
                 {
                   ...CARD_BASE,
@@ -77,11 +77,10 @@ export default function ProgramsDifference() {
               }
               front={{
                 image: { src: "/images/home/bird.svg", alt: "", width: 112, height: 86, unoptimized: true },
-                title: "Teachers Who Know Your Child",
-                description:
-                  "Teachers who take time with every child, so that no pupil in the class is a stranger to them.",
+                title: teachersCard.title,
+                description: inline(teachersCard.text, { links: false }),
               }}
-              back={{ button: { label: "Learn more", href: "/our-teachers" } }}
+              back={{ button: { label: teachersCard.button, href: "/our-teachers" } }}
             />
           </div>
 
@@ -95,15 +94,14 @@ export default function ProgramsDifference() {
               effect="slide"
               direction="right"
               heights={{ desktop: 330, tablet: 408, mobile: 408 }}
-              label="A Clear Path Through School"
+              label={admissionsCard.title}
               style={{ ...CARD_BASE, "--w-flipbox-front-bg": "var(--color-accent-8)" } as CSSProperties}
               front={{
                 icon: <CheckSquareIcon />,
-                title: "A Clear Path Through School",
-                description:
-                  "The Rwanda national curriculum from Baby Class to P6, taught so that children learn not only to remember, but to think for themselves.",
+                title: admissionsCard.title,
+                description: inline(admissionsCard.text, { links: false }),
               }}
-              back={{ button: { label: "Learn more", href: "/admissions" } }}
+              back={{ button: { label: admissionsCard.button, href: "/admissions" } }}
             />
           </div>
         </div>

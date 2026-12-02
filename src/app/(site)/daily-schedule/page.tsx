@@ -1,16 +1,20 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 
+import { inline } from "@/components/content/text";
 import DailyScheduleList from "@/components/sections/daily-schedule/DailyScheduleList";
 import Container from "@/components/ui/Container";
-import { site } from "@/lib/site";
+import dailySchedule from "@/content/pages/daily-schedule";
+import { pageContent } from "@/lib/server/page-content";
 
-export const metadata: Metadata = {
-  title: "Daily Schedule",
-  description: `How a school day is shaped at ${site.name}, and how families are given the timetable for their own child's class.`,
-};
+/* The words and search-result text are editable in the portal (src/content/pages/daily-schedule.ts). */
+export async function generateMetadata(): Promise<Metadata> {
+  const { seo } = pageContent(dailySchedule);
+  return { title: seo.title, description: seo.description };
+}
 
 export default function DailySchedulePage() {
+  const { hero } = pageContent(dailySchedule);
   return (
     /* #be4501c — one section, a sticky 40% column and the schedule beside it. */
     <section className="daily">
@@ -20,11 +24,8 @@ export default function DailySchedulePage() {
             {/* #75276b1c: `sticky: top`, 100px offset, desktop and tablet only. */}
             <div className="daily__sticky">
               {/* The nested template post-2265 supplies the title, lead and art. */}
-              <h1 className="daily__title">Daily schedule</h1>
-              <p className="daily__lead">
-                Our days give children time to learn together with their teacher and time to explore, ask
-                questions and play. The timetable for your child&rsquo;s class is shared with you when they join us.
-              </p>
+              <h1 className="daily__title">{hero.heading}</h1>
+              <p className="daily__lead">{inline(hero.lead)}</p>
               <div className="daily__art">
                 {/* #45fef99b: wobble on entry, then a slow counter-rotation on scroll. */}
                 <Image

@@ -15,7 +15,7 @@ export const metadata = { title: "Gallery" };
  * puts photos into it, and hides or describes them there.
  */
 export default async function GalleryAdmin({ searchParams }: PageProps<"/admin/gallery">) {
-  await requireUser();
+  const me = await requireUser();
   const params = await searchParams;
   const configured = mediaConfigured();
   const library = configured ? await galleryLibrary() : null;
@@ -48,8 +48,14 @@ export default async function GalleryAdmin({ searchParams }: PageProps<"/admin/g
           <GalleryUploader uploaded={galleryUploadedAction} />
         ) : (
           <p className="adm-muted">
-            The gallery needs Cloudinary — add it under{" "}
-            <Link href="/admin/settings#cloudinary">Settings → Integrations</Link>.
+            {me.role === "admin" ? (
+              <>
+                The gallery needs Cloudinary — add it under{" "}
+                <Link href="/admin/settings#cloudinary">Settings → Integrations</Link>.
+              </>
+            ) : (
+              "The gallery needs Cloudinary. Ask an Administrator to set it up."
+            )}
           </p>
         )}
       </section>

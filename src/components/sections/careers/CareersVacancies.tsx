@@ -1,7 +1,10 @@
 import Link from "next/link";
 
+import { inline } from "@/components/content/text";
 import Container from "@/components/ui/Container";
+import careers from "@/content/pages/careers";
 import type { JobRow } from "@/lib/server/jobs";
+import { pageContent } from "@/lib/server/page-content";
 
 function closingText(date: string): string {
   if (!date) return "Open until filled";
@@ -10,16 +13,19 @@ function closingText(date: string): string {
   )}`;
 }
 
-/** Open positions, published from the staff portal (Careers). */
+/**
+ * Open positions, published from the staff portal (Careers). The heading and the
+ * line shown while there are none are editable in the portal (the `vacancies`
+ * section of src/content/pages/careers.ts); each vacancy card's wording stays here.
+ */
 export default function CareersVacancies({ jobs }: { jobs: JobRow[] }) {
+  const { vacancies } = pageContent(careers);
   return (
     <section className="careers-vacancies" id="vacancies" aria-labelledby="vacancies-title">
       <Container>
-        <h2 id="vacancies-title">Open positions</h2>
+        <h2 id="vacancies-title">{vacancies.heading}</h2>
         {jobs.length === 0 ? (
-          <p className="careers-vacancies__empty">
-            There are no open positions at the moment. New vacancies are published here — please check back.
-          </p>
+          <p className="careers-vacancies__empty">{inline(vacancies.empty)}</p>
         ) : (
           <ul className="careers-vacancies__list">
             {jobs.map((job) => (

@@ -30,11 +30,18 @@ export default async function ForgotPasswordPage({ searchParams }: PageProps<"/a
           </div>
         </div>
         {sent ? (
-          <p role="status" className="adm-flash adm-flash--ok">
-            If that address belongs to a staff account, a link to choose a new password is on its way. It works once,
-            within {RESET_LINK_MINUTES} minutes. Nothing after a few minutes? Check the spam folder, or{" "}
-            <Link href="/admin/forgot-password">ask again</Link>.
-          </p>
+          <>
+            <p role="status" className="adm-flash adm-flash--ok">
+              If that address belongs to a staff account, a link to choose a new password is on its way. It works
+              once, within {RESET_LINK_MINUTES} minutes. Nothing after a few minutes? Check the spam folder, or{" "}
+              <Link href="/admin/forgot-password">ask again</Link>.
+            </p>
+            {/* A pending invitation is never replaced from this page (requestPasswordResetAction). */}
+            <p className="adm-small">
+              Invited, and not signed in yet? Use the link in the invitation email, or ask an Administrator to send
+              a new one.
+            </p>
+          </>
         ) : mailConfigured() ? (
           <>
             <p>Enter the email address you sign in with, and we will email you a link to choose a new password.</p>
@@ -43,8 +50,8 @@ export default async function ForgotPasswordPage({ searchParams }: PageProps<"/a
         ) : (
           <p className="adm-flash adm-flash--warn">
             Reset links cannot be sent yet, because the portal&apos;s outgoing email is not set up (Settings → Email).
-            Until it is, a colleague who can sign in can remove your account and add it again with a new password
-            (Settings → Staff accounts).
+            Until it is, an Administrator can remove your account and add it again with a temporary password
+            (Users).
           </p>
         )}
         <p className="adm-small">

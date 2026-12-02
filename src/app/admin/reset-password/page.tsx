@@ -29,7 +29,8 @@ export default async function ResetPasswordPage({ searchParams }: PageProps<"/ad
         <div className="adm-actions">
           <Image src="/images/fox-color.svg" alt="" width={48} height={44} unoptimized />
           <div>
-            <h1>Choose a new password</h1>
+            {/* An invited account has no password yet: this is its first. */}
+            <h1>{user?.invited ? "Welcome — choose a password for your account" : "Choose a new password"}</h1>
             <p className="adm-muted">{site.name} staff portal</p>
           </div>
         </div>

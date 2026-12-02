@@ -57,11 +57,3 @@ export const REPLACED_DEFAULT_PHOTOS: readonly { from: string; to: string }[] = 
  * migration deletes every row still showing one.
  */
 export const REMOVED_DEFAULT_PHOTOS: readonly string[] = ["/images/staff/staff-06.webp"];
-
-/** The whole teaching team together, shown above the individual portraits. */
-export const TEAM_GROUP_PHOTO = {
-  src: "/images/staff/team-group.webp",
-  width: 1800,
-  height: 787,
-  alt: "The New Light Academy teaching staff together in white coats on the school lawn",
-} as const;

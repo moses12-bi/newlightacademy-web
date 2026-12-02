@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import Button from "@/components/ui/Button";
 import { ChevronDownIcon, CloseIcon, MenuIcon, PhoneIcon } from "@/components/ui/icons";
-import { mainNav } from "@/lib/navigation";
+import type { NavItem } from "@/lib/navigation";
 
 const PANEL_ID = "mobile-nav-panel";
 
@@ -15,8 +15,21 @@ const PANEL_ID = "mobile-nav-panel";
  * The panel is absolutely positioned against the sticky `<header>`, so it drops
  * directly beneath the header bar across the full viewport width.
  */
-export default function MobileNav({ phone, phoneHref }: { phone: string; phoneHref: string }) {
+export default function MobileNav({
+  phone,
+  phoneHref,
+  menu,
+  button,
+}: {
+  phone: string;
+  phoneHref: string;
+  /** The menu and the "Book a Visit" button's words, as the header was given them (editable in the portal). */
+  menu: readonly NavItem[];
+  button: string;
+}) {
   const [open, setOpen] = useState<boolean>(false);
+  /* The open submenus, by their parent's address: the labels are editable, so
+     two of them could end up the same. */
   const [expanded, setExpanded] = useState<string[]>([]);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -26,15 +39,16 @@ export default function MobileNav({ phone, phoneHref }: { phone: string; phoneHr
     setOpen(false);
   }, []);
 
-  const toggleSection = useCallback((label: string) => {
+  const toggleSection = useCallback((href: string) => {
     setExpanded((current) =>
-      current.includes(label) ? current.filter((entry) => entry !== label) : [...current, label],
+      current.includes(href) ? current.filter((entry) => entry !== href) : [...current, href],
     );
   }, []);
 
   /* A completed navigation always dismisses the panel. Individual links also close
      it on click, which covers taps that resolve to the route already showing. */
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- follows the router: a completed navigation closes the panel, by design (see above)
     setOpen(false);
   }, [pathname]);
 
@@ -145,9 +159,9 @@ export default function MobileNav({ phone, phoneHref }: { phone: string; phoneHr
       >
         <nav aria-label="Main" className="px-[30px] py-4">
           <ul className="flex flex-col">
-            {mainNav.map((item, index) => {
+            {menu.map((item, index) => {
               const children = item.children ?? [];
-              const isExpanded = expanded.includes(item.label);
+              const isExpanded = expanded.includes(item.href);
               const sectionId = `mobile-nav-section-${index}`;
 
               return (
@@ -164,7 +178,7 @@ export default function MobileNav({ phone, phoneHref }: { phone: string; phoneHr
                     {children.length > 0 ? (
                       <button
                         type="button"
-                        onClick={() => toggleSection(item.label)}
+                        onClick={() => toggleSection(item.href)}
                         aria-expanded={isExpanded}
                         aria-controls={sectionId}
                         aria-label={`${isExpanded ? "Hide" : "Show"} ${item.label} submenu`}
@@ -224,7 +238,7 @@ export default function MobileNav({ phone, phoneHref }: { phone: string; phoneHr
               </a>
             ) : null}
             <Button href="/schedule-a-tour" className="w-full" onClick={close}>
-              Book a Visit
+              {button}
             </Button>
           </div>
         </nav>

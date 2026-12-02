@@ -1,14 +1,35 @@
 import Container from "@/components/ui/Container";
 import ShapeDivider from "@/components/ui/ShapeDivider";
+import type schoolCalendar from "@/content/pages/school-calendar";
+import type { PageValues } from "@/lib/content/schema";
+
+/**
+ * The calendar's words — panel headings and event names — editable in the
+ * portal (src/content/pages/school-calendar.ts, section `terms`). The page reads
+ * them and passes them in, so this module stays free of server-only imports.
+ */
+export type CalendarWords = PageValues<typeof schoolCalendar>["terms"];
+
+/** One of those words, by its key: "term1Begins". */
+export type CalendarWord = keyof CalendarWords;
 
 export interface CalendarEntry {
-  event: string;
+  /** What happens, as a calendar word. */
+  event: CalendarWord;
   date: string;
 }
 
 export interface CalendarMonth {
-  name: string;
+  /** The panel's heading, as a calendar word; `year` is added after it. */
+  heading: CalendarWord;
+  /** "2026" in "Term 1 · 2026". */
+  year: string;
   entries: CalendarEntry[];
+}
+
+/** "Term 1 · 2026": the panel's heading word, then its year. */
+function panelHeading(month: CalendarMonth, words: CalendarWords): string {
+  return `${words[month.heading]} · ${month.year}`;
 }
 
 /** One academic year as MINEDUC publishes it, and as NESA administers it. */
@@ -66,19 +87,25 @@ function between(fromIso: string, toIso: string): string {
  * The Rwanda national school calendar, set by MINEDUC and administered by NESA,
  * which an accredited school follows.
  *
- * `name` is only a heading, so panels are grouped by term rather than by month:
- * the Rwandan year runs September to July in three terms, and a month-by-month
- * grid would leave most columns empty. Each row renders two panels side by side
+ * Despite its name, a CalendarMonth is one panel under a heading, so panels
+ * are grouped by term rather than by month: the Rwandan year runs September to
+ * July in three terms, and a month-by-month grid would leave most columns
+ * empty. Each row renders two panels side by side
  * (`.calendar-pair > * { width: 50% }`).
+ *
+ * Panel headings and events are named by their calendar word (CalendarWords
+ * above), which staff can reword in the portal; the dates stay here.
  *
  * These are NATIONAL dates, not New Light Academy's own. A school still sets its
  * own opening day, any half-term break and its staff days, so the page says so
  * and sends parents to the office to confirm.
  *
- * TO ADD A YEAR: append an entry here. The page picks the right one from the
- * date on its own — nothing else needs touching. Until the next year is added,
- * the page keeps showing the last one and says its successor is awaited, rather
- * than presenting stale dates as current.
+ * TO ADD A YEAR: append an entry here, reusing the calendar words. The page
+ * picks the right one from the date on its own — nothing else needs touching,
+ * unless the year lists a new kind of event: give that a word of its own in
+ * src/content/pages/school-calendar.ts (section `terms`) first. Until the next
+ * year is added, the page keeps showing the last one and says its successor is
+ * awaited, rather than presenting stale dates as current.
  *
  * 2026/2027 sourced from MINEDUC via NESA, reported by The New Times,
  * 29 July 2026. One unresolved discrepancy: The New Times and allAfrica both
@@ -95,39 +122,43 @@ export const ACADEMIC_YEARS: AcademicYear[] = [
     panels: [
       [
         {
-          name: "Term 1 · 2026",
+          heading: "term1",
+          year: "2026",
           entries: [
-            { event: "Term 1 begins", date: on("2026-09-07") },
-            { event: "Term 1 ends", date: on("2026-12-17") },
-            { event: "End-of-year holiday", date: between("2026-12-18", "2027-01-13") },
+            { event: "term1Begins", date: on("2026-09-07") },
+            { event: "term1Ends", date: on("2026-12-17") },
+            { event: "term1Holiday", date: between("2026-12-18", "2027-01-13") },
           ],
         },
         {
-          name: "Term 2 · 2027",
+          heading: "term2",
+          year: "2027",
           entries: [
-            { event: "Term 2 begins", date: on("2027-01-14") },
-            { event: "Term 2 ends", date: on("2027-04-02") },
-            { event: "April holiday", date: between("2027-04-03", "2027-04-18") },
+            { event: "term2Begins", date: on("2027-01-14") },
+            { event: "term2Ends", date: on("2027-04-02") },
+            { event: "term2Holiday", date: between("2027-04-03", "2027-04-18") },
             /* Kwibuka falls inside the April break in 2027, so it is listed
                after the holiday it sits in rather than out of date order. */
-            { event: "Kwibuka commemoration begins", date: on("2027-04-07") },
+            { event: "kwibuka", date: on("2027-04-07") },
           ],
         },
       ],
       [
         {
-          name: "Term 3 · 2027",
+          heading: "term3",
+          year: "2027",
           entries: [
-            { event: "Term 3 begins", date: on("2027-04-19") },
-            { event: "Term 3 ends", date: on("2027-07-02") },
-            { event: "Long holiday", date: "From 3 July 2027" },
+            { event: "term3Begins", date: on("2027-04-19") },
+            { event: "term3Ends", date: on("2027-07-02") },
+            { event: "term3Holiday", date: "From 3 July 2027" },
           ],
         },
         {
-          name: "National examinations · 2027",
+          heading: "exams",
+          year: "2027",
           entries: [
-            { event: "Practical examinations", date: between("2027-05-31", "2027-06-18") },
-            { event: "Primary Leaving Examination (P6)", date: between("2027-07-06", "2027-07-08") },
+            { event: "practicalExams", date: between("2027-05-31", "2027-06-18") },
+            { event: "ple", date: between("2027-07-06", "2027-07-08") },
             /* NESA also sets the secondary written examinations for 14-23 July
                2027. They are deliberately omitted: this school is accredited
                for pre-primary and primary only, so listing them would suggest a
@@ -178,14 +209,14 @@ export function selectAcademicYear(
   return { year: sorted[sorted.length - 1], state: "awaiting" };
 }
 
-function MonthList({ month }: { month: CalendarMonth }) {
+function MonthList({ month, words }: { month: CalendarMonth; words: CalendarWords }) {
   return (
     <div className="calendar-month">
-      <h2>{month.name}</h2>
+      <h2>{panelHeading(month, words)}</h2>
       <dl className="calendar-list">
         {month.entries.map((entry) => (
           <div className="calendar-list__row" key={`${entry.event}-${entry.date}`}>
-            <dt className="calendar-list__event">{entry.event}</dt>
+            <dt className="calendar-list__event">{words[entry.event]}</dt>
             <dd className="calendar-list__date">{entry.date}</dd>
           </div>
         ))}
@@ -196,13 +227,15 @@ function MonthList({ month }: { month: CalendarMonth }) {
 
 export interface CalendarMonthsProps {
   months: CalendarMonth[];
+  /** The calendar words, from the portal (section `terms`). */
+  words: CalendarWords;
   /** #bb43474 opens the run with extra top padding. */
   first?: boolean;
   /** #27bcef0 closes it with the mountain illustration and a wavy edge. */
   last?: boolean;
 }
 
-export default function CalendarMonths({ months, first, last }: CalendarMonthsProps) {
+export default function CalendarMonths({ months, words, first, last }: CalendarMonthsProps) {
   /* Nothing to show until the school supplies its term dates: render no band at
      all rather than an empty one. */
   if (months.length === 0) return null;
@@ -216,12 +249,12 @@ export default function CalendarMonths({ months, first, last }: CalendarMonthsPr
     .join(" ");
 
   return (
-    <section className={classes} aria-label={months.map((month) => month.name).join(" and ")}>
+    <section className={classes} aria-label={months.map((month) => panelHeading(month, words)).join(" and ")}>
       {last ? <ShapeDivider position="bottom" /> : null}
       <Container>
         <div className="calendar-pair">
           {months.map((month) => (
-            <MonthList key={month.name} month={month} />
+            <MonthList key={month.heading} month={month} words={words} />
           ))}
         </div>
       </Container>

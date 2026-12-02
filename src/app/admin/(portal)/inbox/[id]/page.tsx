@@ -32,7 +32,7 @@ function StatusButton({ id, status, label }: { id: number; status: string; label
 }
 
 export default async function MessagePage({ params, searchParams }: PageProps<"/admin/inbox/[id]">) {
-  await requireUser();
+  const me = await requireUser();
   const { id } = await params;
   const flash = await searchParams;
   const message = getMessage(Number(id));
@@ -154,7 +154,13 @@ export default async function MessagePage({ params, searchParams }: PageProps<"/
             <>
               {!mailConfigured() ? (
                 <p className="adm-flash adm-flash--warn">
-                  Email is not set up yet — <Link href="/admin/settings#email">Settings → Email</Link>.
+                  {me.role === "admin" ? (
+                    <>
+                      Email is not set up yet — <Link href="/admin/settings#email">Settings → Email</Link>.
+                    </>
+                  ) : (
+                    "Email is not set up yet. Ask an Administrator to set it up."
+                  )}
                 </p>
               ) : null}
               <ActionForm action={replyAction} submitLabel="Send reply" pendingLabel="Sending…">

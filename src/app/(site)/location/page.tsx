@@ -1,23 +1,27 @@
 import type { Metadata } from "next";
 
+import { inline } from "@/components/content/text";
 import LocationFaq from "@/components/sections/location/LocationFaq";
 import LocationMapSection from "@/components/sections/location/LocationMapSection";
 import PageHero from "@/components/ui/PageHero";
+import locationPage from "@/content/pages/location";
+import { pageContent } from "@/lib/server/page-content";
 import { siteDetails } from "@/lib/server/site-details";
 
-export const metadata: Metadata = {
-  title: "Location",
-  description:
-    "Where to find us in Kinyinya, Gasabo district, Kigali, how to arrange a visit, and answers to questions parents often ask.",
-};
+/* The words and search-result text are editable in the portal (src/content/pages/location.ts). */
+export async function generateMetadata(): Promise<Metadata> {
+  const { seo } = pageContent(locationPage);
+  return { title: seo.title, description: seo.description };
+}
 
 export default function LocationPage() {
   const details = siteDetails();
+  const { hero, map, visit } = pageContent(locationPage);
   return (
     <>
       <PageHero
-        title="Location"
-        lead="Find us in Kinyinya, Gasabo district, Kigali. If you have a question, or would like to come and see the school, we are glad to hear from you."
+        title={hero.heading}
+        lead={inline(hero.lead)}
         image={{
           src: "/images/home/illustration-tree-2.svg",
           alt: "",
@@ -27,7 +31,12 @@ export default function LocationPage() {
           reveal: "bounceInUp",
         }}
       />
-      <LocationMapSection addressLines={details.addressLines} addressDetail={details.addressDetail} />
+      <LocationMapSection
+        addressLines={details.addressLines}
+        addressDetail={details.addressDetail}
+        map={map}
+        visit={visit}
+      />
       <LocationFaq />
     </>
   );

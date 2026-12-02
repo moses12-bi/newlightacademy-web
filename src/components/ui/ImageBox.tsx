@@ -14,6 +14,11 @@ export interface ImageBoxImage {
   sizes?: string;
   /** SVG sources need this: next.config.ts does not enable SVG optimisation. */
   unoptimized?: boolean;
+  /**
+   * For a photo staff replaced in the portal (imageProps in
+   * components/content/image.ts): crops it to the original's shape.
+   */
+  style?: CSSProperties;
 }
 
 export interface ImageBoxProps {
@@ -101,6 +106,7 @@ export default function ImageBox({
         height={image.height}
         sizes={image.sizes}
         unoptimized={image.unoptimized}
+        style={image.style}
       />
     </figure>
   );

@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import type { NextRequest } from "next/server";
 
-import { currentUser } from "@/lib/server/auth";
+import { requireAdmin } from "@/lib/server/auth";
 import { randomToken } from "@/lib/server/crypto";
 import { callbackPath, OAUTH_STATE_COOKIE, type OAuthProvider } from "@/lib/server/oauth";
 import { getSetting, siteUrl } from "@/lib/server/settings";
@@ -15,10 +15,10 @@ const REQUIRED: Record<OAuthProvider, string[]> = {
   tiktok: ["TIKTOK_CLIENT_KEY", "TIKTOK_CLIENT_SECRET"],
 };
 
-/** Sends the signed-in user to the network's consent screen. */
+/** Sends the signed-in Administrator to the network's consent screen. */
 export async function GET(request: NextRequest, ctx: RouteContext<"/api/admin/oauth/[provider]/start">) {
+  await requireAdmin("Only administrators can connect social media accounts.");
   const back = new URL("/admin/social/accounts", siteUrl(request.nextUrl.origin));
-  if (!(await currentUser())) return Response.redirect(new URL("/admin/login", siteUrl(request.nextUrl.origin)));
 
   const { provider } = await ctx.params;
   if (!(provider in REQUIRED)) return new Response("Unknown provider", { status: 404 });

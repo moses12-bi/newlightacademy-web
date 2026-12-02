@@ -29,6 +29,9 @@ export default function MediaField({
   hint,
   focus,
   cropAspect = "5 / 3",
+  previewLabel = "How the blog card shows it",
+  emptyHint = "No photo — press Save to keep it that way. The website shows the school crest in its place.",
+  original,
 }: {
   name: string;
   label: string;
@@ -40,6 +43,16 @@ export default function MediaField({
   focus?: string;
   /** Shape of the crop preview shown with the focal-point picker. */
   cropAspect?: string;
+  /** Caption over the crop preview. */
+  previewLabel?: string;
+  /** Shown with the focal-point picker when there is no photo. */
+  emptyHint?: string;
+  /**
+   * A slot that always has a photo (the website page editor): its original.
+   * "Remove" becomes "Use the original photo", and the focal-point picker is
+   * offered only for an upload — the original is already framed by the page.
+   */
+  original?: { url: string; width: number; height: number };
 }) {
   const [focusPoint, setFocusPoint] = useState(focus ?? "");
   const [value, setValue] = useState<MediaValue>(initial ?? { url: "", type: "none", width: 0, height: 0 });
@@ -76,19 +89,21 @@ export default function MediaField({
     }
   };
 
+  const isOriginal = !!original && value.url === original.url;
+
   return (
-    <div className="adm-field">
+    <div className="adm-field" data-uploading={progress !== null ? "true" : undefined}>
       <span>{label}</span>
       <div className="adm-media">
         {value.url ? (
           value.type === "video" ? (
             <video src={value.url} controls preload="metadata" />
           ) : (
-            focus !== undefined ? (
+            focus !== undefined && !isOriginal ? (
               <div className="adm-focus">
                 <div className="adm-focus__pick">
                   {/* eslint-disable-next-line @next/next/no-img-element -- click-to-pick is a pointer convenience; framing also works automatically */}
-                  <img src={value.url} alt="" onClick={pickFocus} title="Click the part of the photo that must stay visible" />
+                  <img src={value.url} alt="" onClick={pickFocus} title="Tap or click the part of the photo that must stay visible" />
                   <span
                     className="adm-focus__dot"
                     style={{ left: effectiveFocus.split(" ")[0], top: effectiveFocus.split(" ")[1] }}
@@ -96,13 +111,13 @@ export default function MediaField({
                   />
                 </div>
                 <div>
-                  <small className="adm-hint">How the blog card shows it</small>
+                  <small className="adm-hint">{previewLabel}</small>
                   <div className="adm-focus__crop" style={{ aspectRatio: cropAspect }}>
                     {/* eslint-disable-next-line @next/next/no-img-element -- crop preview */}
                     <img src={value.url} alt="" style={{ objectPosition: effectiveFocus }} />
                   </div>
                   <small className="adm-hint">
-                    Click the photo on the left on the part that must stay visible — a face, for example.
+                    Tap or click the part of the full photo that must stay visible — a face, for example.
                     {focusPoint ? (
                       <>
                         {" "}
@@ -140,15 +155,25 @@ export default function MediaField({
               }}
             />
           </label>
-          {value.url ? (
+          {original ? (
+            !isOriginal ? (
+              <button
+                type="button"
+                className="adm-btn adm-btn--ghost adm-btn--sm"
+                onClick={() => update({ url: original.url, type: "image", width: original.width, height: original.height })}
+              >
+                Use the original photo
+              </button>
+            ) : null
+          ) : value.url ? (
             <button type="button" className="adm-btn adm-btn--danger adm-btn--sm" onClick={() => update({ url: "", type: "none", width: 0, height: 0 })}>
               Remove
             </button>
           ) : null}
           {progress !== null ? <span className="adm-small adm-muted">Uploading… {progress}%</span> : null}
         </div>
-        {!value.url && focus !== undefined ? (
-          <small className="adm-hint">No photo — press Save to keep it that way. The website shows the school crest in its place.</small>
+        {!value.url && focus !== undefined && !original ? (
+          <small className="adm-hint">{emptyHint}</small>
         ) : null}
         {error ? <p className="adm-flash adm-flash--error">{error}</p> : null}
         {hint ? <small className="adm-hint">{hint}</small> : null}
@@ -157,7 +182,7 @@ export default function MediaField({
       <input type="hidden" name={`${name}_type`} value={value.type} />
       <input type="hidden" name={`${name}_width`} value={value.width || ""} />
       <input type="hidden" name={`${name}_height`} value={value.height || ""} />
-      {focus !== undefined ? <input type="hidden" name={`${name}_focus`} value={value.url ? focusPoint : ""} /> : null}
+      {focus !== undefined ? <input type="hidden" name={`${name}_focus`} value={value.url && !isOriginal ? focusPoint : ""} /> : null}
     </div>
   );
 }
