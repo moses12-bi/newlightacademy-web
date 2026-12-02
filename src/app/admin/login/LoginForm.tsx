@@ -2,14 +2,20 @@
 
 import { startTransition, useActionState } from "react";
 
+import { useHydrated } from "@/components/admin/useHydrated";
+
 import { loginAction } from "../actions";
 
 export default function LoginForm({ next }: { next: string }) {
   const [error, action, pending] = useActionState(loginAction, null);
+  const hydrated = useHydrated();
   return (
-    /* onSubmit rather than `action`, so a failed attempt does not clear the email. */
+    /* onSubmit rather than `action`, so a failed attempt does not clear the email.
+       method="post" and the button waiting for hydration keep a submit before the
+       script has loaded from sending the password in the address bar. */
     <form
       className="adm-form"
+      method="post"
       onSubmit={(event) => {
         event.preventDefault();
         const data = new FormData(event.currentTarget);
@@ -30,7 +36,7 @@ export default function LoginForm({ next }: { next: string }) {
         <span>Password</span>
         <input type="password" name="password" autoComplete="current-password" required />
       </label>
-      <button type="submit" className="adm-btn" disabled={pending}>
+      <button type="submit" className="adm-btn" disabled={pending || !hydrated}>
         {pending ? "Signing in…" : "Sign in"}
       </button>
     </form>

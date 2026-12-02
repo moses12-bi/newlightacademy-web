@@ -49,9 +49,13 @@ export function randomToken(bytes = 32): string {
   return crypto.randomBytes(bytes).toString("base64url");
 }
 
-/** Session tokens are stored hashed, so a leaked database cannot be replayed as cookies. */
-export function hashToken(token: string): string {
-  return crypto.createHmac("sha256", derivedKey("session")).update(token).digest("hex");
+/**
+ * Session tokens are stored hashed, so a leaked database cannot be replayed as
+ * cookies. Password-reset links use the same scheme under their own key
+ * (`purpose`), so neither kind of token can stand in for the other.
+ */
+export function hashToken(token: string, purpose: "session" | "password-reset" = "session"): string {
+  return crypto.createHmac("sha256", derivedKey(purpose)).update(token).digest("hex");
 }
 
 /** AES-256-GCM for API tokens and passwords kept in the settings table. */

@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
+/* Portal pages for people who are not signed in: sign-in and password reset. */
+const PUBLIC_PATHS = new Set(["/admin/login", "/admin/forgot-password", "/admin/reset-password"]);
+
 /**
  * A fast bounce to the sign-in page for portal URLs requested without a
  * session cookie. It only checks that the cookie exists — every portal page and
@@ -8,7 +11,7 @@ import type { NextRequest } from "next/server";
  */
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  if (pathname === "/admin/login") return NextResponse.next();
+  if (PUBLIC_PATHS.has(pathname)) return NextResponse.next();
   if (!request.cookies.has("nla_session")) {
     const url = request.nextUrl.clone();
     url.pathname = "/admin/login";

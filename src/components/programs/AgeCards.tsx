@@ -34,8 +34,8 @@ export const AGE_CARDS: AgeCard[] = [
     id: "baby-class",
     title: "Baby Class",
     image: {
-      src: "/images/programs/baby-class.webp",
-      alt: "Young children on small coloured chairs in a classroom with picture charts on the walls, with two teachers in white coats",
+      src: "/images/programs/boy-colouring-in.webp",
+      alt: "A small boy in a green cardigan colours a picture with a blue crayon, with other children around him",
     },
     description: "A gentle first year of school, where children learn to play, share and listen together.",
     meta: "Ages 3-4",

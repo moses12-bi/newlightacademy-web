@@ -36,6 +36,12 @@ export interface OutgoingMail {
   to: string;
   subject: string;
   text: string;
+  /**
+   * What the Email log keeps instead of `text`, for a message that carries
+   * something only its recipient may see (a password-reset link). Every member
+   * of staff can read the log.
+   */
+  logText?: string;
   replyTo?: string;
   messageId?: number | null;
   sentBy?: number | null;
@@ -48,7 +54,7 @@ export async function sendMail(mail: OutgoingMail): Promise<{ ok: true } | { ok:
       .prepare(
         "INSERT INTO emails (message_id, direction, to_addr, subject, body, status, error, sent_by, created_at) VALUES (?, 'out', ?, ?, ?, ?, ?, ?, ?)",
       )
-      .run(mail.messageId ?? null, mail.to, mail.subject, mail.text, status, error, mail.sentBy ?? null, now());
+      .run(mail.messageId ?? null, mail.to, mail.subject, mail.logText ?? mail.text, status, error, mail.sentBy ?? null, now());
 
   if (!mailConfigured()) {
     const error = "SMTP is not configured (Settings → Integrations → Email).";

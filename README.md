@@ -89,6 +89,20 @@ An internal portal for the school office, served by the same app at `newlight-ac
   `/social-media/…` for that reason); videos don't.
 - **Uploads** go browser → Cloudinary directly, so large videos never pass through this server.
 
+### Forgotten passwords
+
+The sign-in page links to **Forgot your password?** (`/admin/forgot-password`). A member of staff enters the
+email they sign in with and is sent a one-time link, valid for an hour, to choose a new password; saving it
+signs that account out everywhere and cancels any other link. The page gives the same answer whether or not an
+account has that email, and requests are rate-limited: three per address an hour, five per IP in 15 minutes.
+
+- It needs outgoing email (Settings → Email). Until that is set up, the page says so instead of showing the form;
+  a colleague who can sign in can remove the account and add it again with a new password (Settings → Staff accounts).
+- The link is built from `SITE_URL` (Settings → Website, or the server's `.env`), never from the request.
+- The Email log keeps the message with the link left out, so no one else can read it there. Gmail, though,
+  keeps every message it sends in the sending account's Sent folder, link included: anyone who can open that
+  mailbox could use a link during its hour. Keep that mailbox to the people who already run the portal.
+
 Public pages are prerendered and refreshed every five minutes, and immediately when staff change the gallery,
 staff or school details — so those edits reach the site without a redeploy. The school name, motto and page
 text are still edited in code (`src/lib/site.ts` and the page components).

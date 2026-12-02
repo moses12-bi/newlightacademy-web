@@ -101,7 +101,18 @@ const JOBS = [
   /* Home, the class cards ("Ages — we meet children where they are."), a
      1.3:1 box at every width. They run from the youngest children to the
      oldest pupils.
-     Middle Class: the youngest children in the set, at a lesson with paper
+     Baby Class: a little girl in the green cardigan looking up from her
+     colouring, crayon in hand — one of two photographs the school sent for
+     the Baby Class (the other is the /programs card, process-programs.cjs).
+     Cut to exactly 1.3:1 with her face central; the right tenth goes, so a
+     classmate's half face at the edge does not. */
+  {
+    from: path.join(NEW_PICS, "baby class.jpeg"),
+    to: "girl-with-a-green-crayon",
+    crop: { x: 0, y: 0.25, w: 0.9, h: 0.535 },
+    maxW: 1080,
+  },
+  /* Middle Class: the youngest children in the set, at a lesson with paper
      mouths in front of the word chart. The portrait frame is cut to exactly
      1.3:1 from the top left, keeping the teacher's face, the chart and the boy
      reaching out, and ending above the children lower in the frame rather

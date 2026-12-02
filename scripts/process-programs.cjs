@@ -64,9 +64,18 @@ const JOBS = [
     ],
     maxW: 2400,
   },
-  /* The four classes, youngest first: the nursery room's little chairs, the
-     playground, a classroom with hands up, the computer room. */
-  { from: "KARISIMBI im(11).jpg.jpeg", to: "baby-class", crop: { x: 0, y: 0.075, w: 1, h: 0.925 }, maxW: 1300 },
+  /* The four classes, youngest first: a boy colouring in, the playground, a
+     classroom with hands up, the computer room. These cards also illustrate
+     the classes on /careers (CareersBenefits.tsx).
+     Baby Class: one of two photographs the school sent for the Baby Class (the
+     other is the home page card, process-slots.cjs), cut to exactly 1.625:1
+     (988x608) from his curls to the crayon in his hand. */
+  {
+    from: path.join(NEW_PICS, "baby class1.jpeg"),
+    to: "boy-colouring-in",
+    crop: { x: 0.0005, y: 0.4, w: 0.999, h: 0.475 },
+    maxW: 1300,
+  },
   { from: "KARISIMBI im(8).jpg.jpeg", to: "middle-class", crop: { x: 0.06, y: 0.13, w: 0.8, h: 0.74 }, maxW: 1300 },
   { from: "KARISIMBI im(2).jpg.jpeg", to: "top-class", crop: { x: 0, y: 0.06, w: 0.9, h: 0.8325 }, maxW: 1300 },
   { from: "KARISIMBI im(32).jpg.jpeg", to: "primary-school", crop: { x: 0, y: 0.06, w: 0.86, h: 0.7955 }, maxW: 1300 },

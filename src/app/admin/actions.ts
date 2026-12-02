@@ -12,10 +12,14 @@ import { after } from "next/server";
 
 import { kigaliLocalToIso } from "@/lib/admin/format";
 import {
+  createPasswordReset,
   createUser,
   deleteUser,
   loginThrottled,
+  rateLimited,
   requireUser,
+  RESET_LINK_MINUTES,
+  resetPassword,
   setPassword,
   signIn,
   signOut,
@@ -35,6 +39,7 @@ import { cloudinaryCloud, withTransform } from "@/lib/server/media";
 import { SETTINGS, setSetting, siteUrl } from "@/lib/server/settings";
 import { saveSiteDetails, SOCIAL_NETWORKS } from "@/lib/server/site-details";
 import { addStaff, moveStaff, removeStaff, updateStaff, type StaffInput } from "@/lib/server/staff";
+import { site } from "@/lib/site";
 import {
   cancelSocialPost,
   PLATFORMS,
@@ -50,6 +55,16 @@ import {
 function str(form: FormData, key: string): string {
   const value = form.get(key);
   return typeof value === "string" ? value.trim() : "";
+}
+
+/**
+ * A plausible email address. Capped at 254 characters (the longest an address
+ * can be), and written so the pattern runs in linear time: the earlier
+ * /^[^\s@]+@[^\s@]+\.[^\s@]+$/ backtracked quadratically, so one long run of
+ * dots posted to a public form could hold the server for hours.
+ */
+function isEmailAddress(value: string): boolean {
+  return value.length <= 254 && /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/.test(value);
 }
 
 function withFlash(path: string, kind: "ok" | "error", message: string): string {
@@ -80,6 +95,81 @@ export async function logoutAction(): Promise<void> {
   redirect("/admin/login");
 }
 
+async function clientIp(): Promise<string> {
+  return ((await headers()).get("x-forwarded-for") ?? "").split(",")[0].trim();
+}
+
+/**
+ * "Forgot your password?" — public, like sign-in. The visitor always gets the
+ * same answer whether or not the email has an account, and the email goes out
+ * after the response (`after`), so neither the reply nor its timing tells
+ * anyone who has an account. The link is built from the configured site
+ * address, never from the request, so a forged Host header cannot point it
+ * somewhere else.
+ */
+export async function requestPasswordResetAction(_prev: string | null, form: FormData): Promise<string | null> {
+  const email = str(form, "email").toLowerCase();
+  if (!isEmailAddress(email)) return "Enter the email address you sign in with.";
+  /* Both brakes count every request, account or not, so neither tells anyone
+     whether the address has an account. */
+  if (rateLimited(`reset-ip|${await clientIp()}`, 5, 15 * 60 * 1000)) {
+    return "Too many requests. Wait 15 minutes and try again.";
+  }
+  if (rateLimited(`reset-email|${email}`, 3, 60 * 60 * 1000)) {
+    return "Too many requests for this address. Wait an hour and try again.";
+  }
+
+  const reset = createPasswordReset(email);
+  if (reset) {
+    const { token, user } = reset;
+    const link = `${siteUrl()}/admin/reset-password?token=${encodeURIComponent(token)}`;
+    const body = (linkLine: string) =>
+      [
+        `Hello ${user.name},`,
+        "",
+        `Someone asked to reset the password for your account on the ${site.name} staff portal (${user.email}).`,
+        "",
+        `To choose a new password, open this link within the next ${RESET_LINK_MINUTES} minutes:`,
+        "",
+        linkLine,
+        "",
+        "The link works once. If you did not ask for this, ignore this email: your password stays as it is.",
+        "",
+        `— ${site.name} staff portal`,
+      ].join("\n");
+    after(async () => {
+      await sendMail({
+        to: user.email,
+        subject: `Reset your password for the ${site.name} staff portal`,
+        text: body(link),
+        logText: body("[The reset link is left out of this log.]"),
+      });
+      /* Anyone can ask from the public page, so this records what happened to
+         the account, not that its owner asked. */
+      logActivity(user.id, "was sent a password reset link");
+    });
+  }
+  redirect("/admin/forgot-password?sent=1");
+}
+
+/** Sets a new password through an emailed link, then sends the visitor to sign in. */
+export async function resetPasswordAction(_prev: string | null, form: FormData): Promise<string | null> {
+  const token = str(form, "token");
+  /* Passwords are taken exactly as typed: no trimming. */
+  const password = String(form.get("password") ?? "");
+  if (password !== String(form.get("confirm") ?? "")) return "The two passwords do not match.";
+  if (password.length < 10) return "Passwords must be at least 10 characters.";
+  if (rateLimited(`reset-use|${await clientIp()}`, 10, 15 * 60 * 1000)) return "Too many attempts. Wait 15 minutes and try again.";
+  const user = resetPassword(token, password);
+  if (!user) return "This link has expired, has already been used, or was replaced by a newer one. Ask for a new one.";
+  logActivity(user.id, "reset password with an emailed link");
+  /* Whoever is signed in on this browser now (a colleague, on a shared office
+     computer) is signed out, so the sign-in page shows the confirmation instead
+     of sending this person on to the colleague's dashboard. */
+  await signOut();
+  redirect("/admin/login?reset=1");
+}
+
 /** Every public page may show school details, gallery or staff: refresh them all. */
 function refreshSite() {
   revalidatePath("/", "layout");
@@ -96,7 +186,7 @@ function isOwnUpload(url: string): boolean {
 export async function saveSiteDetailsAction(_prev: string | null, form: FormData): Promise<string | null> {
   const user = await requireUser();
   const email = str(form, "email");
-  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return "The email address does not look right.";
+  if (email && !isEmailAddress(email)) return "The email address does not look right.";
   const phone = str(form, "phone");
   if (phone && !/^[+()\d][\d\s().-]{5,}$/.test(phone)) return "Use digits, spaces, brackets, + or - in the phone number.";
   const socials: Record<string, string> = {};
@@ -537,7 +627,7 @@ export async function testEmailAction(form: FormData): Promise<void> {
 export async function addUserAction(_prev: string | null, form: FormData): Promise<string | null> {
   const user = await requireUser();
   const email = str(form, "email");
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return "Enter a valid email address.";
+  if (!isEmailAddress(email)) return "Enter a valid email address.";
   try {
     createUser(email, str(form, "name"), String(form.get("password") ?? ""));
   } catch (error) {

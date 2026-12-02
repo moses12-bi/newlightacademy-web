@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import type { SyntheticEvent } from "react";
 
 import { PauseIcon, PlayIcon } from "@/components/ui/icons";
 
@@ -76,6 +77,19 @@ export default function HomeHeroVideo() {
     setShown(false);
   }, []);
 
+  /* Only the <video>'s own error counts. React hands this handler the error
+     events of the <source> children too, and a <source> fires one whenever it
+     is passed over: when its `media` does not match (the wide files, on a
+     phone, every time the browser picks a file) or when it fails and the next
+     file plays instead. Treating those as failures hid the button for good —
+     on a phone turned upright, for one. */
+  const videoError = useCallback(
+    (event: SyntheticEvent<HTMLVideoElement>) => {
+      if (event.target === event.currentTarget) fail();
+    },
+    [fail],
+  );
+
   /* A refused play(). NotAllowedError: the browser will not start it without a
      click (iOS Low Power Mode does this), so offer the button. Anything else is
      left alone: Chrome also rejects with NotSupportedError when one file fails,
@@ -129,10 +143,14 @@ export default function HomeHeroVideo() {
     query.addEventListener("change", pickAgain);
     return () => {
       query.removeEventListener("change", pickAgain);
-      /* Leaving the page stops the download too: with preload="none", load()
-         drops the file and fetches nothing new. */
       video.pause();
-      video.load();
+      /* Leaving the page stops the download too: by now React has taken the
+         hero out of the page, and load() on a video that is no longer in it
+         drops the file and fetches nothing new. While it is still in the page
+         (React's development-mode remount, Fast Refresh) it is left alone:
+         Chromium ignores preload="none" after an explicit load() and would
+         start downloading the file. */
+      if (!video.isConnected) video.load();
     };
   }, [settle]);
 
@@ -169,7 +187,7 @@ export default function HomeHeroVideo() {
             setShown(true);
             setFailed(false);
           }}
-          onError={fail}
+          onError={videoError}
         >
           {/* The first file a browser can play wins: AV1 where it decodes it, H.264
               everywhere else. The wide files come first, so a browser that ignores

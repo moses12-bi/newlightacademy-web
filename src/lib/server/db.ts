@@ -191,6 +191,18 @@ const MIGRATIONS: string[] = [
   `
   ALTER TABLE posts ADD COLUMN image_focus TEXT NOT NULL DEFAULT '';
   `,
+  /* "Forgot your password?": one-time reset links, stored hashed like session
+     tokens. A row is removed when its link is used, replaced or expired, and
+     whenever that account's password changes. */
+  `
+  CREATE TABLE password_resets (
+    token_hash TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL
+  );
+  CREATE INDEX password_resets_user ON password_resets(user_id);
+  `,
 ];
 
 function migrate(db: DatabaseSync): void {

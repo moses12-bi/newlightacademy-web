@@ -52,8 +52,88 @@ export function createUser(email: string, name: string, password: string): numbe
 export function setPassword(userId: number, password: string): void {
   if (password.length < 10) throw new Error("Passwords must be at least 10 characters.");
   db().prepare("UPDATE users SET password_hash = ? WHERE id = ?").run(hashPassword(password), userId);
-  /* Signing everyone else out is the point of changing a password. */
+  /* Signing everyone else out is the point of changing a password — and any
+     reset link still in someone's inbox stops working with it. */
   db().prepare("DELETE FROM sessions WHERE user_id = ?").run(userId);
+  db().prepare("DELETE FROM password_resets WHERE user_id = ?").run(userId);
+}
+
+/* ------------------------------------------------------- password reset -- */
+
+/** How long an emailed reset link works. */
+export const RESET_LINK_MINUTES = 60;
+
+/**
+ * "Forgot your password?": a one-time link for the account with this email, or
+ * null when there is no such account. The caller must answer the visitor the
+ * same way either way, so the form cannot be used to find out who has an
+ * account. Asking again replaces the earlier link.
+ */
+export function createPasswordReset(email: string): { token: string; user: User } | null {
+  const user = db()
+    .prepare("SELECT id, email, name, created_at, last_login_at FROM users WHERE email = ?")
+    .get(email.trim().toLowerCase()) as User | undefined;
+  if (!user) return null;
+  db().prepare("DELETE FROM password_resets WHERE user_id = ? OR expires_at < ?").run(user.id, now());
+  const token = randomToken();
+  const expires = new Date(Date.now() + RESET_LINK_MINUTES * 60 * 1000);
+  db()
+    .prepare("INSERT INTO password_resets (token_hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)")
+    .run(hashToken(token, "password-reset"), user.id, now(), expires.toISOString());
+  return { token, user };
+}
+
+/** The account a reset link belongs to, while the link is still good. */
+export function passwordResetUser(token: string): User | null {
+  if (!token) return null;
+  const user = db()
+    .prepare(
+      `SELECT u.id, u.email, u.name, u.created_at, u.last_login_at
+         FROM password_resets r JOIN users u ON u.id = r.user_id
+        WHERE r.token_hash = ? AND r.expires_at > ?`,
+    )
+    .get(hashToken(token, "password-reset"), now()) as User | undefined;
+  return user ?? null;
+}
+
+/**
+ * Sets a new password through a reset link. The link is used up (setPassword
+ * removes every reset link for the account) and every session for the account
+ * is signed out. Null when the link is unknown, used or expired.
+ */
+export function resetPassword(token: string, password: string): User | null {
+  const user = passwordResetUser(token);
+  if (!user) return null;
+  setPassword(user.id, password);
+  return user;
+}
+
+/*
+ * A small in-memory brake for the reset forms: allows `limit` calls per `key`
+ * within `windowMs`, and returns true for any call beyond that. Callers key it
+ * by what they protect (an IP address, an email address) and call it whether
+ * or not an account exists — which keeps the brake itself from revealing that.
+ * A refused call is not counted, so retrying while blocked cannot stretch the
+ * block: it lifts `windowMs` after the last call that was let through. Windows
+ * are at most an hour.
+ */
+const attempts = new Map<string, number[]>();
+const LONGEST_WINDOW_MS = 60 * 60 * 1000;
+
+export function rateLimited(key: string, limit: number, windowMs: number): boolean {
+  const time = Date.now();
+  const recent = (attempts.get(key) ?? []).filter((seen) => seen > time - windowMs);
+  if (recent.length >= limit) {
+    attempts.set(key, recent);
+    return true;
+  }
+  recent.push(time);
+  attempts.set(key, recent);
+  if (attempts.size > 5000) {
+    /* Forget keys with nothing in the last hour, so the map cannot grow without end. */
+    for (const [name, times] of attempts) if (times[times.length - 1] <= time - LONGEST_WINDOW_MS) attempts.delete(name);
+  }
+  return false;
 }
 
 export function listUsers(): User[] {

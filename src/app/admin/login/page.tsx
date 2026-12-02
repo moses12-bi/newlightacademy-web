@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { currentUser, hasAnyUser } from "@/lib/server/auth";
@@ -25,8 +26,14 @@ export default async function LoginPage({ searchParams }: PageProps<"/admin/logi
           </div>
         </div>
         {params.changed ? <p className="adm-flash adm-flash--ok">Password changed. Sign in with the new one.</p> : null}
+        {params.reset ? <p className="adm-flash adm-flash--ok">Your new password is saved. Sign in with it.</p> : null}
         {ready ? (
-          <LoginForm next={next} />
+          <>
+            <LoginForm next={next} />
+            <p className="adm-small">
+              <Link href="/admin/forgot-password">Forgot your password?</Link>
+            </p>
+          </>
         ) : (
           <p className="adm-flash adm-flash--warn">
             No staff account exists yet. Set <code>ADMIN_EMAIL</code> and <code>ADMIN_PASSWORD</code> (at least 10
