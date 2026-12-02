@@ -52,7 +52,7 @@ export default function MediaField({
    * "Remove" becomes "Use the original photo", and the focal-point picker is
    * offered only for an upload — the original is already framed by the page.
    */
-  original?: { url: string; width: number; height: number };
+  original?: { url: string; width: number; height: number; type?: "image" | "video" };
 }) {
   const [focusPoint, setFocusPoint] = useState(focus ?? "");
   const [value, setValue] = useState<MediaValue>(initial ?? { url: "", type: "none", width: 0, height: 0 });
@@ -160,9 +160,9 @@ export default function MediaField({
               <button
                 type="button"
                 className="adm-btn adm-btn--ghost adm-btn--sm"
-                onClick={() => update({ url: original.url, type: "image", width: original.width, height: original.height })}
+                onClick={() => update({ url: original.url, type: original.type ?? "image", width: original.width, height: original.height })}
               >
-                Use the original photo
+                {original.type === "video" ? "Use the original video" : "Use the original photo"}
               </button>
             ) : null
           ) : value.url ? (

@@ -30,7 +30,7 @@ export const SETTING_GROUPS: { id: SettingGroup; title: string; intro: string }[
     id: "email",
     title: "Email (SMTP)",
     intro:
-      "Outgoing mail for form notifications and replies. For the school's Gmail account use smtp.gmail.com, port 465, the Gmail address as the user, and a Google App Password (Google Account → Security → App passwords) — not the normal password.",
+      "Outgoing mail for form notifications and replies. A Hostinger mailbox: smtp.hostinger.com, port 465, the full email address as the user and the mailbox's password. Gmail: smtp.gmail.com, port 465, the Gmail address as the user and a Google App Password (Google Account → Security → App passwords), not the normal password.",
   },
   {
     id: "cloudinary",
@@ -61,7 +61,7 @@ export const SETTING_GROUPS: { id: SettingGroup; title: string; intro: string }[
 export const SETTINGS: SettingDef[] = [
   { key: "SITE_URL", label: "Public site URL", group: "site", placeholder: "https://newlight-academy.rw" },
 
-  { key: "SMTP_HOST", label: "SMTP host", group: "email", placeholder: "smtp.gmail.com" },
+  { key: "SMTP_HOST", label: "SMTP host", group: "email", placeholder: "smtp.hostinger.com" },
   { key: "SMTP_PORT", label: "SMTP port", group: "email", placeholder: "465" },
   { key: "SMTP_USER", label: "SMTP user", group: "email", placeholder: "newlightacademy291@gmail.com" },
   { key: "SMTP_PASS", label: "SMTP password / app password", group: "email", secret: true },

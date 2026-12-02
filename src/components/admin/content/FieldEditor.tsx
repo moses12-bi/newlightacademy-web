@@ -5,8 +5,11 @@
  * the photo's description).
  */
 import PhotoField from "@/components/admin/content/PhotoField";
-import type { FieldDef, ImageValue, ItemPart, ItemsField } from "@/lib/content/schema";
-import { itemInputName, type EditorField } from "@/lib/server/page-content";
+import MediaField from "@/components/admin/MediaField";
+import type { FieldDef, FilmValue, ImageValue, ItemPart, ItemsField } from "@/lib/content/schema";
+import { itemInputName, type EditorField, type EditorVideo } from "@/lib/server/page-content";
+
+const watchLink = (id: string) => `https://www.youtube.com/watch?v=${id}`;
 
 function rowsFor(text: string, min: number, max: number): number {
   const lines = text.split("\n").reduce((n, line) => n + Math.max(1, Math.ceil(line.length / 90)), 0);
@@ -24,6 +27,10 @@ function originalText(field: FieldDef): string {
       return field.default.join("\n");
     case "image":
       return field.default.alt ? `Photo: ${field.default.alt}` : "The original photo";
+    case "youtube":
+      return `${field.default.title}\n${watchLink(field.default.id)}`;
+    case "video":
+      return "The website's own video";
     case "items":
       return field.default
         .map((row, index) =>
@@ -181,6 +188,47 @@ export default function FieldEditor({ entry }: { entry: EditorField }) {
         </div>
       );
       break;
+    case "youtube": {
+      const film = value as FilmValue;
+      input = (
+        <fieldset className="adm-content-items">
+          <legend>
+            <Label text={field.label} edited={edited} />
+          </legend>
+          <label className="adm-field">
+            <span>YouTube link</span>
+            <input type="text" name={key} defaultValue={watchLink(film.id)} maxLength={300} inputMode="url" />
+            <Help hint={field.hint} />
+          </label>
+          <label className="adm-field">
+            <span>Film title</span>
+            <input type="text" name={`${key}_title`} defaultValue={film.title} maxLength={150} />
+            <small>Read out to people who use a screen reader, to say what the play button plays.</small>
+          </label>
+          <a href={watchLink(film.id)} target="_blank" rel="noopener noreferrer" className="adm-small">
+            Watch the film on YouTube
+          </a>
+        </fieldset>
+      );
+      break;
+    }
+    case "video": {
+      const video = value as EditorVideo;
+      input = (
+        <div className="adm-field">
+          <Label text={field.label} edited={edited} />
+          <MediaField
+            name={key}
+            label="Video"
+            accept="video/*"
+            initial={{ url: video.src, type: "video", width: video.width, height: video.height }}
+            original={{ url: field.default.preview, width: field.default.width, height: field.default.height, type: "video" }}
+            hint={field.hint}
+          />
+        </div>
+      );
+      break;
+    }
     case "items":
       input = <Items name={key} field={field} rows={value as readonly Record<string, string | ImageValue>[]} edited={edited} />;
       break;

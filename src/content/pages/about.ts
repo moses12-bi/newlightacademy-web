@@ -1,4 +1,5 @@
 import { definePage } from "@/lib/content/schema";
+import { schoolVideo } from "@/lib/site";
 
 /** /about — src/app/(site)/about/page.tsx and the sections it renders. */
 export default definePage({
@@ -22,8 +23,14 @@ export default definePage({
     {
       id: "history",
       title: "What we stand for",
-      description: "The section beside the school film.",
+      description: "The school film, and the section beside it.",
       fields: {
+        film: {
+          type: "youtube",
+          label: "Film",
+          hint: "The film that plays in the frame when a visitor presses play. To change it, paste the film's YouTube link (on YouTube: Share, then Copy). Change the cover photo too, so the frame shows the new film's picture.",
+          default: { id: schoolVideo.id, title: schoolVideo.title },
+        },
         heading: { type: "text", label: "Heading", default: "What we stand for" },
         body: {
           type: "lines",

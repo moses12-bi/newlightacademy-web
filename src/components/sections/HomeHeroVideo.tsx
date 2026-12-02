@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { SyntheticEvent } from "react";
 
+import { heroVideoFiles } from "@/components/content/video";
 import { PauseIcon, PlayIcon } from "@/components/ui/icons";
 
 import files from "./hero-video.json";
@@ -58,8 +59,11 @@ const WIDE = "(min-width: 591px)";
  * moving background needs (WCAG 2.2.2). It plays only while the hero is on screen.
  *
  * scripts/encode-hero-video.cjs makes the files, the still and hero-video.json.
+ * A video staff upload in the portal (Website pages › Home page) replaces them:
+ * `upload` is its Cloudinary address, and Cloudinary serves the same two cuts
+ * and the still (src/components/content/video.ts).
  */
-export default function HomeHeroVideo() {
+export default function HomeHeroVideo({ upload }: { upload?: string }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   /* Null until the visitor uses the button; until then autoplayAllowed decides. */
   const [choice, setChoice] = useState<"play" | "pause" | null>(null);
@@ -169,10 +173,11 @@ export default function HomeHeroVideo() {
   };
 
   const label = playing ? "Pause the video" : "Play the video";
+  const uploaded = upload ? heroVideoFiles(upload) : null;
   return (
     <>
       <div className="home-one-media" aria-hidden="true">
-        <Image src={poster} alt="" fill preload fetchPriority="high" sizes="1920px" className="home-one-poster" />
+        <Image src={uploaded ? uploaded.still : poster} alt="" fill preload fetchPriority="high" sizes="1920px" className="home-one-poster" />
         <video
           ref={videoRef}
           className="home-one-video"
@@ -192,11 +197,24 @@ export default function HomeHeroVideo() {
           {/* The first file a browser can play wins: AV1 where it decodes it, H.264
               everywhere else. The wide files come first, so a browser that ignores
               `media` here (Chrome and Firefox before 120) gets one that frames like the still. */}
-          <source media={WIDE} src={files.wide.av1.src} type={files.wide.av1.type} />
-          <source media={WIDE} src={files.wide.h264.src} type={files.wide.h264.type} />
-          <source src={files.square.av1.src} type={files.square.av1.type} />
-          {/* An error here means every file has failed. */}
-          <source src={files.square.h264.src} type={files.square.h264.type} onError={fail} />
+          {uploaded ? (
+            <>
+              {uploaded.wide.map((file) => (
+                <source key={file.src} media={WIDE} src={file.src} type={file.type} />
+              ))}
+              {uploaded.square.map((file, index) => (
+                <source key={file.src} src={file.src} type={file.type} onError={index === uploaded.square.length - 1 ? fail : undefined} />
+              ))}
+            </>
+          ) : (
+            <>
+              <source media={WIDE} src={files.wide.av1.src} type={files.wide.av1.type} />
+              <source media={WIDE} src={files.wide.h264.src} type={files.wide.h264.type} />
+              <source src={files.square.av1.src} type={files.square.av1.type} />
+              {/* An error here means every file has failed. */}
+              <source src={files.square.h264.src} type={files.square.h264.type} onError={fail} />
+            </>
+          )}
         </video>
       </div>
       {hydrated && !failed ? (

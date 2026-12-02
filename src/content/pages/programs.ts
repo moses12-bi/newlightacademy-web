@@ -1,4 +1,5 @@
 import { definePage } from "@/lib/content/schema";
+import { schoolVideo } from "@/lib/site";
 
 /** /programs — src/app/(site)/programs/page.tsx and the sections it renders (src/components/programs/). */
 export default definePage({
@@ -43,6 +44,19 @@ export default definePage({
             "At {school}, we know childhood is a short and precious season. We believe it is our responsibility to give children a school that is safe, orderly and kind: classrooms where they are known by name, lessons that follow the Rwanda national curriculum, and teachers who care about who a child is becoming as well as what they can do.",
         },
         button: { type: "text", label: "Button text", hint: "The button opens the Location page.", default: "Find us" },
+      },
+    },
+    {
+      id: "video",
+      title: "Film",
+      description: "The green band with a play button, below the opening words: pressing the button plays the film.",
+      fields: {
+        film: {
+          type: "youtube",
+          label: "Film",
+          hint: "To change it, paste the film's YouTube link (on YouTube: Share, then Copy).",
+          default: { id: schoolVideo.id, title: schoolVideo.title },
+        },
       },
     },
     {

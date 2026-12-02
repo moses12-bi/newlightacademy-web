@@ -18,7 +18,19 @@
  */
 import crypto from "node:crypto";
 
-import type { ContentImage, FieldDef, ImageValue, ItemsField, PageDef, PageValues, SectionDef } from "@/lib/content/schema";
+import type {
+  ContentImage,
+  ContentVideo,
+  FieldDef,
+  FilmValue,
+  ImageValue,
+  ItemsField,
+  PageDef,
+  PageValues,
+  SectionDef,
+  VideoField,
+  YouTubeField,
+} from "@/lib/content/schema";
 import { expandPlaceholders } from "@/lib/content/schema";
 
 import { getContent, isBuildPhase, setContent } from "./db";
@@ -66,14 +78,18 @@ const WEB_PHOTO = /\.(?:jpe?g|png|webp|avif)$/i;
 /** An upload's path after `/image/upload/`: the version, then folders and the file — no transformations. */
 const UPLOAD_PATH = /^v\d+(?:\/[A-Za-z0-9_-][A-Za-z0-9_.-]*)+$/;
 
+/** Video files Cloudinary accepts from phones and cameras; visitors only ever get its own renditions. */
+const VIDEO_FILE = /\.(?:mp4|mov|m4v|webm|avi|mkv|3gp)$/i;
+
 /**
- * Whether `url` is a photo uploaded to a Cloudinary account, exactly as its
- * uploader received it: `https://res.cloudinary.com/<cloud>/image/upload/v<n>/<folders>/<file>`.
+ * Whether `url` is a photo (or, with kind "video", a video) uploaded to a
+ * Cloudinary account, exactly as its uploader received it:
+ * `https://res.cloudinary.com/<cloud>/<kind>/upload/v<n>/<folders>/<file>`.
  * Nothing the URL parser would rewrite (dot segments in any spelling,
  * backslashes, user names), no query or fragment, no transformation before the
  * version. With `cloud`, only that account's uploads.
  */
-function isUpload(url: string, cloud?: string): boolean {
+function isUpload(url: string, cloud?: string, kind: "image" | "video" = "image"): boolean {
   if (url.length > MAX_URL) return false;
   let parsed: URL;
   try {
@@ -83,8 +99,61 @@ function isUpload(url: string, cloud?: string): boolean {
   }
   if (parsed.href !== url || parsed.origin !== "https://res.cloudinary.com") return false;
   if (parsed.username || parsed.password || parsed.search || parsed.hash) return false;
-  const match = parsed.pathname.match(/^\/([A-Za-z0-9_-]+)\/image\/upload\/(.+)$/);
-  return !!match && (cloud === undefined || match[1] === cloud) && UPLOAD_PATH.test(match[2]);
+  const match = parsed.pathname.match(/^\/([A-Za-z0-9_-]+)\/(image|video)\/upload\/(.+)$/);
+  return !!match && match[2] === kind && (cloud === undefined || match[1] === cloud) && UPLOAD_PATH.test(match[3]);
+}
+
+/* ------------------------------------------------------------ videos -- */
+
+/** A background video as stored: `src: ""` is the site's own; an upload has its address and size. */
+interface StoredVideo {
+  src: string;
+  width?: number;
+  height?: number;
+}
+
+function asStoredVideo(value: unknown): StoredVideo | undefined {
+  if (!value || typeof value !== "object") return undefined;
+  const o = value as Record<string, unknown>;
+  if (!isString(o.src)) return undefined;
+  if (o.src === "") return { src: "" };
+  if (!isUpload(o.src, undefined, "video") || !VIDEO_FILE.test(o.src)) return undefined;
+  const width = Number(o.width);
+  const height = Number(o.height);
+  return width > 0 && height > 0 ? { src: o.src, width, height } : undefined;
+}
+
+const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/;
+
+/** The id of a YouTube film from any of its usual links (watch, youtu.be, shorts, embed, live) or the id itself. */
+function youtubeId(text: string): string | null {
+  const value = text.trim();
+  if (YOUTUBE_ID.test(value)) return value;
+  let url: URL;
+  try {
+    url = new URL(/^[a-z]+:\/\//i.test(value) ? value : `https://${value}`);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+  const host = url.hostname.toLowerCase().replace(/^(www|m|music)\./, "");
+  let id: string | null = null;
+  if (host === "youtu.be") id = url.pathname.split("/")[1] ?? null;
+  else if (host === "youtube.com" || host === "youtube-nocookie.com") {
+    if (url.pathname === "/watch") id = url.searchParams.get("v");
+    else id = url.pathname.match(/^\/(?:embed|shorts|live|v)\/([^/]+)/)?.[1] ?? null;
+  }
+  return id && YOUTUBE_ID.test(id) ? id : null;
+}
+
+function asFilm(value: unknown): FilmValue | undefined {
+  if (!value || typeof value !== "object") return undefined;
+  const o = value as Record<string, unknown>;
+  return isString(o.id) && YOUTUBE_ID.test(o.id) && isString(o.title) && o.title ? { id: o.id, title: o.title } : undefined;
+}
+
+function toContentVideo(value: StoredVideo): ContentVideo {
+  return value.src ? { replaced: true, src: value.src, width: value.width ?? 0, height: value.height ?? 0 } : { replaced: false };
 }
 
 /** A focus point as the uploader writes it ("50% 20%"), or "" for anything else. */
@@ -192,6 +261,10 @@ function fitting(field: FieldDef, value: unknown): unknown {
       return Array.isArray(value) && value.every(isString) ? value : undefined;
     case "image":
       return asStoredImage(value);
+    case "youtube":
+      return asFilm(value);
+    case "video":
+      return asStoredVideo(value);
     case "items": {
       if (!Array.isArray(value)) return undefined;
       const rows = value.map((row, index) => asRow(field, row, index));
@@ -207,6 +280,8 @@ function defaultStored(field: FieldDef): unknown {
   switch (field.type) {
     case "image":
       return keptOriginal(field.default, field.default.alt);
+    case "video":
+      return { src: "" } satisfies StoredVideo;
     case "items":
       return field.default.map((row) => {
         const out: StoredRow = {};
@@ -233,6 +308,10 @@ function render(field: FieldDef, value: unknown): unknown {
       return (value as readonly string[]).map(expandPlaceholders);
     case "image":
       return toContentImage(value as StoredImage, field.default);
+    case "youtube":
+      return { id: (value as FilmValue).id, title: expandPlaceholders((value as FilmValue).title) } satisfies FilmValue;
+    case "video":
+      return toContentVideo(value as StoredVideo);
     case "items":
       return (value as readonly StoredRow[]).map((row, index) => {
         const out: Record<string, unknown> = {};
@@ -282,9 +361,20 @@ export interface EditorSection {
   version: string;
 }
 
-/** A stored value as the editor shows it: photos resolved to their files. */
+/** A background video as the editor shows it: the upload, or the original's preview file. */
+export interface EditorVideo {
+  src: string;
+  width: number;
+  height: number;
+}
+
+/** A stored value as the editor shows it: photos and videos resolved to their files. */
 function forEditor(field: FieldDef, value: unknown): unknown {
   if (field.type === "image") return resolveImage(value as StoredImage, field.default);
+  if (field.type === "video") {
+    const video = value as StoredVideo;
+    return (video.src ? { src: video.src, width: video.width ?? 0, height: video.height ?? 0 } : { ...field.default, src: field.default.preview }) as EditorVideo;
+  }
   if (field.type === "items") {
     return (value as readonly StoredRow[]).map((row, index) => {
       const out: Record<string, string | ImageValue> = {};
@@ -349,6 +439,7 @@ interface ParseContext {
   cloud: string;
   /** Uploads already on this page, by address: they stay valid as they are. */
   uploads: Map<string, StoredImage>;
+  videos: Map<string, StoredVideo>;
 }
 
 function normalise(text: string): string {
@@ -437,6 +528,43 @@ function parseImage(form: FormData, name: string, rules: PhotoRules, ctx: ParseC
   return { ok: true, value: { src: url, alt, width, height, ...(focus ? { focus } : {}) } };
 }
 
+/** A YouTube film's inputs: the link (`<name>`) and the title (`<name>_title`). */
+function parseFilm(form: FormData, name: string, field: YouTubeField): Parsed {
+  const id = youtubeId(String(form.get(name) ?? ""));
+  if (!id) {
+    return { ok: false, error: `${field.label}: paste the film's YouTube link, for example https://www.youtube.com/watch?v=… or https://youtu.be/….` };
+  }
+  const title = normalise(String(form.get(`${name}_title`) ?? "")).replace(/\s*\n\s*/g, " ").trim();
+  if (!title) return { ok: false, error: `${field.label}: the title cannot be left empty. Screen readers announce it on the play button.` };
+  if (title.length > 150) return { ok: false, error: `${field.label}: the title is ${title.length} characters long; the most it can hold is 150.` };
+  return { ok: true, value: { id, title } satisfies FilmValue };
+}
+
+/**
+ * A background video's inputs: the uploader's hidden `<name>_url/_type/_width/_height`.
+ * The site's own video, a video already on this page, or a new upload to the
+ * school's own account — nothing else.
+ */
+function parseVideo(form: FormData, name: string, field: VideoField, ctx: ParseContext): Parsed {
+  const get = (suffix: string) => {
+    const value = form.get(`${name}_${suffix}`);
+    return typeof value === "string" ? value.trim() : "";
+  };
+  const url = get("url");
+  if (!url || url === field.default.preview || url.startsWith("/")) return { ok: true, value: { src: "" } satisfies StoredVideo };
+  if (get("type") === "image") return { ok: false, error: `${field.label}: please choose a video, not a photo.` };
+  const kept = ctx.videos.get(url);
+  if (kept) return { ok: true, value: kept };
+  if (!ctx.cloud || !isUpload(url, ctx.cloud, "video")) return { ok: false, error: `${field.label}: only videos uploaded here can be used.` };
+  if (!VIDEO_FILE.test(url)) return { ok: false, error: `${field.label}: please upload an MP4, MOV or WebM video.` };
+  const width = Math.round(Number(get("width")));
+  const height = Math.round(Number(get("height")));
+  if (!(width > 0 && width <= 20000 && height > 0 && height <= 20000)) {
+    return { ok: false, error: `${field.label}: the upload did not report its size. Please upload it again.` };
+  }
+  return { ok: true, value: { src: url, width, height } satisfies StoredVideo };
+}
+
 /** The input name of an entry's part: `<field>:<index>:<part>`. */
 export const itemInputName = (field: string, index: number, part: string) => `${field}:${index}:${part}`;
 
@@ -485,9 +613,10 @@ function parseItems(form: FormData, key: string, field: ItemsField, ctx: ParseCo
   return { ok: true, value: rows };
 }
 
-/** Every upload stored on a page, by address. */
-function storedUploads(page: PageDef, stored: Stored): Map<string, StoredImage> {
+/** Every upload stored on a page, by address: photos and videos. */
+function storedUploads(page: PageDef, stored: Stored): Pick<ParseContext, "uploads" | "videos"> {
   const uploads = new Map<string, StoredImage>();
+  const videos = new Map<string, StoredVideo>();
   const add = (value: unknown) => {
     const image = asStoredImage(value);
     if (image?.src) uploads.set(image.src, image);
@@ -496,12 +625,16 @@ function storedUploads(page: PageDef, stored: Stored): Map<string, StoredImage> 
     for (const [key, field] of Object.entries(section.fields)) {
       const value = stored[fieldKey(section.id, key)];
       if (field.type === "image") add(value);
+      if (field.type === "video") {
+        const video = asStoredVideo(value);
+        if (video?.src) videos.set(video.src, video);
+      }
       if (field.type === "items" && Array.isArray(value)) {
         for (const row of value) for (const part of field.parts) if (part.type === "image" && row && typeof row === "object") add((row as Record<string, unknown>)[part.key]);
       }
     }
   }
-  return uploads;
+  return { uploads, videos };
 }
 
 /**
@@ -517,7 +650,7 @@ export function parseSection(
   cloud: string,
 ): { ok: true; values: Record<string, unknown | null> } | { ok: false; error: string } {
   const stored = storedEdits(page.id);
-  const ctx: ParseContext = { cloud, uploads: storedUploads(page, stored) };
+  const ctx: ParseContext = { cloud, ...storedUploads(page, stored) };
   const values: Record<string, unknown | null> = {};
   for (const [key, field] of Object.entries(section.fields)) {
     if (form.get(`reset:${key}`) === "on") {
@@ -555,6 +688,12 @@ export function parseSection(
       }
       case "image":
         parsed = parseImage(form, key, { label: field.label, original: field.default, decorative: !!field.decorative }, ctx);
+        break;
+      case "youtube":
+        parsed = parseFilm(form, key, field);
+        break;
+      case "video":
+        parsed = parseVideo(form, key, field, ctx);
         break;
       case "items":
         parsed = parseItems(form, key, field, ctx);

@@ -10,6 +10,8 @@ export interface VideoLightboxProps {
   videoId: string;
   /** Accessible name for the trigger, e.g. "Play the video". */
   label: string;
+  /** The film's title, the player's accessible name once it is open (else `label`). */
+  title?: string;
   className?: string;
 }
 
@@ -25,7 +27,7 @@ const IFRAME_ALLOW =
  * focus stop, focus is trapped inside while it is open, and focus returns to
  * the trigger afterwards.
  */
-export default function VideoLightbox({ videoId, label, className }: VideoLightboxProps) {
+export default function VideoLightbox({ videoId, label, title, className }: VideoLightboxProps) {
   const [isOpen, setIsOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -101,7 +103,7 @@ export default function VideoLightbox({ videoId, label, className }: VideoLightb
             <iframe
               ref={frameRef}
               src={`https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0`}
-              title={label}
+              title={title ?? label}
               allow={IFRAME_ALLOW}
               allowFullScreen
             />

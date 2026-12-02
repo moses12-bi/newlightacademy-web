@@ -58,7 +58,7 @@ An internal portal for the school office, served by the same app at `newlight-ac
 
 | Section | What it does |
 |---|---|
-| **Website pages** | The words and photos of every public page, and the header, menu and footer: headings, paragraphs, lists, buttons, questions and answers, photos and their descriptions, and the title and description search engines show. Each section saves on its own and shows on the site at once; "Restore original" puts back the wording or photo the site was built with. See *Website pages* below. |
+| **Website pages** | The words, photos and videos of every public page, and the header, menu and footer: headings, paragraphs, lists, buttons, questions and answers, photos and their descriptions, the home page's background video and the school film (a YouTube link), and the title and description search engines show. Each section saves on its own and shows on the site at once; "Restore original" puts back the wording or photo the site was built with. See *Website pages* below. |
 | **Blog** | Write, schedule (future date) and publish posts with a cover photo and full article. `/blog` reads them live. "Save & share" hands the post to the social composer. |
 | **Applications** | Student applications from `/how-to-apply` (child, class, parent, documents) and job applications from `/careers`, each moved through stages (e.g. New → Visit or assessment → Offered a place → Enrolled). Open/close online admissions and set the intake. |
 | **Careers** | Publish vacancies with type of work, category, class, closing date, responsibilities and requirements. Each gets a page at `/careers/<slug>` with an application form that takes a CV. "Save & share" posts it to social media. |
@@ -86,8 +86,9 @@ roles existed are Administrators, and the portal will not remove or demote its l
 
 ### Connecting the networks
 
-- **Email** — Gmail: `smtp.gmail.com`, port 465, a Google App Password (needs 2-step verification on the account).
-  Send from an account only Administrators can open (see *Forgotten passwords* below).
+- **Email** — the school's mail is on Hostinger: `smtp.hostinger.com`, port 465, the full email address as the user
+  and the mailbox's password. (Gmail would be `smtp.gmail.com`, port 465, with a Google App Password.) See
+  *Forgotten passwords* below about the Sent folder.
 - **Facebook & Instagram** — a Meta app (Business type) with Facebook Login; register the redirect URI shown on the Accounts page,
   then "Connect". The Instagram account must be a Business/Creator account linked to the Page. Publishing to Pages you
   don't admin, or for other users, needs Meta App Review.
@@ -111,12 +112,13 @@ invitee uses the invitation or asks an Administrator to resend it.
   an Administrator can remove the account and add it again with a temporary password (Users).
 - The link is built from `SITE_URL` (Settings → Website, or the server's `.env`), never from the request.
 - The Email log keeps reset and invitation emails with the link left out, so no one else can read it there.
-  Gmail, though, keeps every message it sends in the sending account's Sent folder, link included. Anyone who
-  can open that mailbox can use a reset link during its hour or an invitation during its 7 days, and can ask
-  for a reset link for any address on this page, so they can sign in as any account, Administrators included.
-  Send from an account only Administrators can open, such as a Gmail account used only by the portal, and keep
-  "Deliver website enquiries to" (Settings → Email) on the office's address: enquiries go there, and so do
-  replies to email sent from the Email and Inbox pages.
+  But if the mailbox the portal sends from keeps a copy of what it sends, anyone who can open it can use a reset
+  link during its hour or an invitation during its 7 days — and can ask for a reset link for any address on this
+  page — so they can sign in as any account, Administrators included. Gmail keeps every message it sends in Sent;
+  Hostinger, where the school's mail is, usually keeps no copy of mail sent over SMTP. Check once: send a test
+  email (Settings → Email) and look in that mailbox's Sent folder. If it is there, send from a mailbox only
+  Administrators can open. Either way keep "Deliver website enquiries to" (Settings → Email) on the office's
+  address: enquiries go there, and so do replies to email sent from the Email and Inbox pages.
 
 Public pages are prerendered and refreshed every five minutes, and immediately when staff change a page, the
 gallery, staff or school details — so those edits reach the site without a redeploy. The school's name and motto
@@ -158,9 +160,14 @@ and render them with `inline()` / `<Paragraphs>` and `imageProps()` (`src/compon
 - Each section saves on its own, without reloading the editor, so unsaved changes elsewhere on the page stay. A
   save made from a page opened before someone else saved the same section is refused rather than undoing their
   change.
-- Not editable here: form labels and messages, link destinations, decorative illustrations and icons, the hero
-  video, and anything another portal section manages (blog posts, vacancies, the gallery, teacher cards,
-  reviews, school details).
+- Videos: the home page's background video is a `video` field — the site's own film (`public/videos`, made by
+  `scripts/encode-hero-video.cjs`) until staff upload another, which Cloudinary then serves as a wide and a square
+  cut, VP9 or H.264, without sound, with a still of its first frame (`src/components/content/video.ts`); the
+  editor asks for every version right after the save. The school film that plays on Home, About and Programs is a
+  `youtube` field on each of those pages: a YouTube link and the title screen readers announce.
+- Not editable here: form labels and messages, link destinations, decorative illustrations and icons, and
+  anything another portal section manages (blog posts, vacancies, the gallery, teacher cards, reviews, school
+  details).
 - To make a new page editable: write its definition, render it from `pageContent()`, and add it to `index.ts`.
 
 ## Colour

@@ -8,7 +8,6 @@ import IconList from "@/components/ui/IconList";
 import VideoFrame from "@/components/ui/VideoFrame";
 import about from "@/content/pages/about";
 import { pageContent } from "@/lib/server/page-content";
-import { schoolVideo } from "@/lib/site";
 
 export default function OurHistory() {
   const { history } = pageContent(about);
@@ -25,7 +24,7 @@ export default function OurHistory() {
             className="mx-auto block h-auto w-[266px] max-w-full"
           />
           <div className="-my-px overflow-hidden rounded-[36px] border-[20px] border-solid border-accent-3">
-            <VideoFrame videoId={schoolVideo.id} title={schoolVideo.title} {...posterProps(history.poster)} />
+            <VideoFrame videoId={history.film.id} title={history.film.title} {...posterProps(history.poster)} />
           </div>
           <Image
             src="/images/tv-bottom.svg"

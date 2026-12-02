@@ -11,7 +11,7 @@ import Container from "@/components/ui/Container";
 import ShapeDivider from "@/components/ui/ShapeDivider";
 import VideoFrame from "@/components/ui/VideoFrame";
 import home from "@/content/pages/home";
-import { displayPhone, schoolVideo, site } from "@/lib/site";
+import { displayPhone, site } from "@/lib/site";
 import { pageContent } from "@/lib/server/page-content";
 import { siteDetails } from "@/lib/server/site-details";
 
@@ -38,7 +38,7 @@ export default function HomePage() {
   return (
     <>
       <section className="home-one-hero">
-        <HomeHeroVideo />
+        <HomeHeroVideo upload={hero.video.replaced ? hero.video.src : undefined} />
         <ShapeDivider position="top" />
         <ShapeDivider position="bottom" />
         <div className="home-one-hero-shade" />
@@ -107,7 +107,7 @@ export default function HomePage() {
       </section>
 
       <section className="home-testimonials"><Container className="home-testimonial-layout">
-        <div className="home-testimonial-tv" data-reveal="jello"><Image src="/images/tv-top.svg" alt="" width={266} height={129} unoptimized className="home-tv-top" /><div className="home-tv-screen"><VideoFrame videoId={schoolVideo.id} title={schoolVideo.title} {...posterProps(happy.poster)} /></div><Image src="/images/tv-bottom.svg" alt="" width={205} height={53} unoptimized className="home-tv-bottom" /></div>
+        <div className="home-testimonial-tv" data-reveal="jello"><Image src="/images/tv-top.svg" alt="" width={266} height={129} unoptimized className="home-tv-top" /><div className="home-tv-screen"><VideoFrame videoId={happy.film.id} title={happy.film.title} {...posterProps(happy.poster)} /></div><Image src="/images/tv-bottom.svg" alt="" width={205} height={53} unoptimized className="home-tv-bottom" /></div>
         <div className="home-testimonial-copy"><div className="home-section-heading"><span>{happy.word}</span><h2>{inline(happy.heading)}</h2></div><p>{inline(happy.body)}</p><Button href="/about" variant="outline">{happy.button}</Button></div>
         <Image src="/images/home/illustration-people-3.svg" alt="" width={320} height={250} unoptimized className="home-testimonial-people" />
       </Container></section>

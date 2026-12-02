@@ -111,6 +111,36 @@ export type ItemPart =
     }
   | ({ readonly key: string; readonly label: string; readonly type: "image" } & Readonly<PhotoOptions>);
 
+/** A film on YouTube: its id, and the title a screen reader announces ("Play video: …"). */
+export interface FilmValue {
+  id: string;
+  title: string;
+}
+
+/** A film on YouTube, played where the page has a play button. */
+export interface YouTubeField extends FieldBase {
+  type: "youtube";
+  default: FilmValue;
+}
+
+/**
+ * A background video: the site's own (its files are in the code, like the home
+ * page's hero film) until staff upload another, which Cloudinary serves in the
+ * sizes and formats the page needs, without sound.
+ */
+export interface VideoField extends FieldBase {
+  type: "video";
+  default: {
+    /** One of the original's files, for the editor's player. */
+    preview: string;
+    width: number;
+    height: number;
+  };
+}
+
+/** A background video as a page renders it: the original, or an upload's Cloudinary address and size. */
+export type ContentVideo = { replaced: false } | { replaced: true; src: string; width: number; height: number };
+
 /** Repeated entries of the same shape: questions and answers, steps, cards. */
 export interface ItemsField extends FieldBase {
   type: "items";
@@ -123,7 +153,7 @@ export interface ItemsField extends FieldBase {
   maxItems?: number;
 }
 
-export type FieldDef = TextField | LinesField | ParagraphsField | ListField | ImageField | ItemsField;
+export type FieldDef = TextField | LinesField | ParagraphsField | ListField | ImageField | YouTubeField | VideoField | ItemsField;
 
 export interface SectionDef {
   /** Stable id: part of every stored key and the editor's anchor. Never rename one that has edits. */
@@ -153,9 +183,13 @@ export type FieldValue<F> = F extends { type: "text" | "lines" | "paragraphs" }
     ? string[]
     : F extends { type: "image" }
       ? ContentImage
-      : F extends { type: "items"; parts: infer Parts extends readonly ItemPart[] }
-        ? ItemValue<Parts>[]
-        : never;
+      : F extends { type: "youtube" }
+        ? FilmValue
+        : F extends { type: "video" }
+          ? ContentVideo
+          : F extends { type: "items"; parts: infer Parts extends readonly ItemPart[] }
+            ? ItemValue<Parts>[]
+            : never;
 
 export type SectionValues<S extends SectionDef> = { [K in keyof S["fields"]]: FieldValue<S["fields"][K]> };
 

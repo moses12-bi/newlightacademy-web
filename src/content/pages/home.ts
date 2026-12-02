@@ -1,5 +1,6 @@
+import heroFiles from "@/components/sections/hero-video.json";
 import { definePage } from "@/lib/content/schema";
-import { site } from "@/lib/site";
+import { schoolVideo, site } from "@/lib/site";
 
 /** / — src/app/(site)/page.tsx and the tabs it renders (src/components/sections/HomeExperience.tsx). */
 export default definePage({
@@ -10,8 +11,14 @@ export default definePage({
     {
       id: "hero",
       title: "Top of the page",
-      description: "The words and the button over the school film at the top of the page.",
+      description: "The video at the top of the page, and the words and the button over it.",
       fields: {
+        video: {
+          type: "video",
+          label: "Background video",
+          hint: "Plays silently behind the words, on a loop; visitors can pause it. A short clip filmed across (landscape) works best: 10 to 30 seconds. The page crops it to fit, phones show a square from its middle, and any sound is taken out.",
+          default: { preview: heroFiles.wide.h264.src, width: 1280, height: 466 },
+        },
         before: { type: "text", label: "Line above the large word", default: "The Home of" },
         word: { type: "text", label: "Large word", hint: "The big word between the two lines.", default: "Happiness" },
         after: { type: "text", label: "Line below the large word", default: "for Your Children" },
@@ -220,8 +227,14 @@ export default definePage({
     {
       id: "happy",
       title: "Happy children",
-      description: "The words beside the school film in its TV frame.",
+      description: "The school film in its TV frame, and the words beside it.",
       fields: {
+        film: {
+          type: "youtube",
+          label: "Film",
+          hint: "The film that plays in the TV when a visitor presses play. To change it, paste the film's YouTube link (on YouTube: Share, then Copy). Change the cover photo below too, so the TV shows the new film's picture.",
+          default: { id: schoolVideo.id, title: schoolVideo.title },
+        },
         word: { type: "text", label: "Large word", hint: "The big handwritten word in front of the heading.", default: "Happy" },
         heading: {
           type: "lines",

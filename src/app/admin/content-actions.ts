@@ -6,7 +6,9 @@
  * endpoints. Open to every member of staff who can sign in.
  */
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 
+import { heroVideoRenditions } from "@/components/content/video";
 import { pageById } from "@/content/pages";
 import { requireUser } from "@/lib/server/auth";
 import { logActivity } from "@/lib/server/db";
@@ -43,5 +45,24 @@ export async function savePageSectionAction(_prev: SectionSaveResult | null, for
   /* The whole site: a page's words can also appear elsewhere (the class photos on
      /careers, the menu on every page, the page title in the browser tab). */
   revalidatePath("/", "layout");
+
+  /* An uploaded background video: ask Cloudinary for every version the page
+     plays, after the reply, so they are made before the first visitor comes. */
+  const videos = Object.entries(section.fields)
+    .filter(([, field]) => field.type === "video")
+    .map(([key]) => (parsed.values[key] as { src?: string } | null)?.src)
+    .filter((src): src is string => !!src);
+  if (videos.length) after(() => prepareVideos(videos.flatMap(heroVideoRenditions)));
+
   return result(true, "Saved. The website shows it now.");
+}
+
+/** Requests the first kilobyte of each rendition; Cloudinary makes and keeps the whole file. */
+async function prepareVideos(urls: string[]): Promise<void> {
+  await Promise.allSettled(
+    urls.map(async (url) => {
+      const response = await fetch(url, { headers: { Range: "bytes=0-1023" }, signal: AbortSignal.timeout(120_000) });
+      await response.body?.cancel();
+    }),
+  );
 }

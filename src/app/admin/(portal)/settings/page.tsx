@@ -29,12 +29,13 @@ export default async function SettingsPage({ searchParams }: PageProps<"/admin/s
             <p className="adm-small adm-muted">{group.intro}</p>
             {group.id === "email" ? (
               <p className="adm-flash adm-flash--warn">
-                Anyone who can open the mailbox the portal sends from can sign in as any account, Administrators
-                included: Gmail keeps every message it sends in Sent, password reset links (valid {RESET_LINK_MINUTES}{" "}
-                minutes) and invitation links (valid {INVITE_LINK_DAYS} days) included. Send from an account only
-                Administrators can open, such as a Gmail account used only by the portal, and keep “Deliver website
-                enquiries to” on the office&apos;s address: enquiries go there, and so do replies to email sent from
-                the Email and Inbox pages.
+                Password reset links (valid {RESET_LINK_MINUTES} minutes) and invitation links (valid {INVITE_LINK_DAYS}{" "}
+                days) sign in to an account, Administrators&apos; included. If the mailbox the portal sends from keeps a
+                copy of what it sends, anyone who can open that mailbox could use them. Gmail keeps every message in
+                Sent; Hostinger usually keeps no copy of mail sent this way. Send a test email below, then look in that
+                mailbox&apos;s Sent folder: if the test is there, send from a mailbox only Administrators can open. Keep
+                “Deliver website enquiries to” on the office&apos;s address either way: enquiries go there, and so do
+                replies to email sent from the Email and Inbox pages.
               </p>
             ) : null}
             <form action={saveSettingsAction} className="adm-form">
