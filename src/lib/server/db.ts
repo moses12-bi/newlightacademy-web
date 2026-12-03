@@ -209,6 +209,26 @@ const MIGRATIONS: string[] = [
   `
   ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'admin';
   `,
+  /* Two-step sign-in and inactivity. A session remembers when it was last used:
+     30 minutes without any ends it (sessions from before this have none, so
+     they end at once and everyone signs in again with a code). A sign-in code
+     is the 6-digit code emailed after the password; the row is keyed by the
+     hashed token in the browser's short-lived cookie, and the code is stored
+     hashed too. */
+  `
+  ALTER TABLE sessions ADD COLUMN last_seen_at TEXT;
+  CREATE TABLE sign_in_codes (
+    token_hash TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    code_hash TEXT NOT NULL,
+    next TEXT NOT NULL,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    sends INTEGER NOT NULL DEFAULT 1,
+    sent_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL
+  );
+  CREATE INDEX sign_in_codes_user ON sign_in_codes(user_id);
+  `,
 ];
 
 function migrate(db: DatabaseSync): void {

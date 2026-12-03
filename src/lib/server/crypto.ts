@@ -76,12 +76,24 @@ export function randomToken(bytes = 32): string {
   return crypto.randomBytes(bytes).toString("base64url");
 }
 
+/** A 6-digit sign-in code, every one equally likely ("004217" included). */
+export function randomCode(): string {
+  return String(crypto.randomInt(0, 1_000_000)).padStart(6, "0");
+}
+
+/** Constant-time comparison of two hex digests. */
+export function sameDigest(a: string, b: string): boolean {
+  const left = Buffer.from(a, "hex");
+  const right = Buffer.from(b, "hex");
+  return left.length === right.length && crypto.timingSafeEqual(left, right);
+}
+
 /**
  * Session tokens are stored hashed, so a leaked database cannot be replayed as
  * cookies. Password-reset links use the same scheme under their own key
  * (`purpose`), so neither kind of token can stand in for the other.
  */
-export function hashToken(token: string, purpose: "session" | "password-reset" = "session"): string {
+export function hashToken(token: string, purpose: "session" | "password-reset" | "sign-in" | "sign-in-code" = "session"): string {
   return crypto.createHmac("sha256", derivedKey(purpose)).update(token).digest("hex");
 }
 

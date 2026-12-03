@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import AdminNav from "@/components/admin/AdminNav";
+import IdleSignOut from "@/components/admin/IdleSignOut";
 import { requireUser, ROLE_LABELS } from "@/lib/server/auth";
 import { db } from "@/lib/server/db";
 import { countNewMessages } from "@/lib/server/messages";
@@ -46,6 +47,7 @@ export default async function PortalLayout({ children }: { children: ReactNode }
         </div>
       </aside>
       <div className="adm-main">{children}</div>
+      <IdleSignOut />
     </div>
   );
 }

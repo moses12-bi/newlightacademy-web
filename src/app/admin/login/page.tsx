@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { currentUser, hasAnyUser } from "@/lib/server/auth";
+import { currentUser, hasAnyUser, IDLE_MINUTES } from "@/lib/server/auth";
 import { site } from "@/lib/site";
 
 import LoginForm from "./LoginForm";
@@ -27,6 +27,15 @@ export default async function LoginPage({ searchParams }: PageProps<"/admin/logi
         </div>
         {params.changed ? <p className="adm-flash adm-flash--ok">Password changed. Sign in with the new one.</p> : null}
         {params.reset ? <p className="adm-flash adm-flash--ok">Your new password is saved. Sign in with it.</p> : null}
+        {params.idle ? (
+          <p className="adm-flash adm-flash--warn">You were signed out because nothing happened for {IDLE_MINUTES} minutes. Sign in again.</p>
+        ) : null}
+        {params.code === "expired" ? (
+          <p className="adm-flash adm-flash--warn">That sign-in code has expired. Sign in again to get a new one.</p>
+        ) : null}
+        {params.code === "locked" ? (
+          <p className="adm-flash adm-flash--error">Too many wrong codes. Sign in again to get a new one.</p>
+        ) : null}
         {ready ? (
           <>
             <LoginForm next={next} />

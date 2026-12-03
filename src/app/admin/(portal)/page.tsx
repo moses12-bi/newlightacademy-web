@@ -6,7 +6,7 @@ import { db } from "@/lib/server/db";
 import { mailConfigured } from "@/lib/server/mail";
 import { mediaConfigured } from "@/lib/server/media";
 import { PLATFORM_LABELS, PLATFORMS, platformStatus } from "@/lib/server/social";
-import { requireUser } from "@/lib/server/auth";
+import { requireUser, twoStepSignIn } from "@/lib/server/auth";
 
 export const metadata = { title: "Dashboard" };
 
@@ -66,6 +66,14 @@ export default async function Dashboard({ searchParams }: PageProps<"/admin">) {
         </div>
       </div>
       <Flash ok={params.ok} error={params.error} />
+      {me.role === "admin" && !twoStepSignIn() ? (
+        <p className="adm-flash adm-flash--warn">
+          Two-step sign-in is off, so a password alone opens the portal.{" "}
+          {mailConfigured()
+            ? "The server's settings turn it off (TWO_STEP_SIGN_IN=off): remove that once email works again."
+            : "It needs outgoing email: set it up under Settings → Email."}
+        </p>
+      ) : null}
 
       <div className="adm-grid">
         {stats.map((stat) => (

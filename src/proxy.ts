@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
-/* Portal pages for people who are not signed in: sign-in and password reset. */
-const PUBLIC_PATHS = new Set(["/admin/login", "/admin/forgot-password", "/admin/reset-password"]);
+/* Portal pages for people who are not signed in: sign-in (with its emailed code) and password reset. */
+const PUBLIC_PATHS = new Set(["/admin/login", "/admin/login/code", "/admin/forgot-password", "/admin/reset-password"]);
 
 /**
  * A fast bounce to the sign-in page for portal URLs requested without a

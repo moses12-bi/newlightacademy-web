@@ -71,7 +71,7 @@ An internal portal for the school office, served by the same app at `newlight-ac
 | **Email** | Send email from the school address; log of everything sent, with failures. |
 | **Users** | Administrators only. Add staff with an emailed invitation (a link to choose a password, valid 7 days) or a temporary password; change name, email and role; send a password reset link; remove an account. |
 | **Settings** | Administrators only. SMTP, Cloudinary and social app credentials (secrets encrypted at rest), test email. |
-| **My account** | Everyone: their name, email and role, and changing their own password. |
+| **My account** | Everyone: their name, email and role, changing their own password, and the browsers they are signed in on (sign out the others). |
 
 There are two access levels. **Administrators** can do everything; **Editors** can do everything except Users,
 Settings and connecting social media accounts. The first account (`ADMIN_EMAIL`) and every account created before
@@ -99,6 +99,25 @@ roles existed are Administrators, and the portal will not remove or demote its l
   Photo posts need `newlight-academy.rw` verified as a URL prefix in the TikTok portal (photos are served from
   `/social-media/…` for that reason); videos don't.
 - **Uploads** go browser → Cloudinary directly, so large videos never pass through this server.
+
+### Signing in
+
+- **Two-step sign-in.** After the right password, a 6-digit code is emailed to the account's own address; the
+  session starts only once it is typed in (`/admin/login/code`). A code works once, for 10 minutes, with 5 tries;
+  a new one can be asked for once a minute (5 per sign-in, 10 an hour per account), and the earlier one stops
+  working. Wrong codes count towards the same per-IP brake as wrong passwords. The code is never in the email's
+  subject or in the Email log. It applies to everyone, Administrators and Editors.
+- It is on whenever outgoing email is set up (without email nobody could get a code, and the first Administrator
+  could not set email up). **If the mailbox is down and nobody can sign in**, set `TWO_STEP_SIGN_IN=off` in the
+  server's `.env` and restart: passwords alone then work, and the dashboard warns Administrators until it is
+  removed again.
+- **Inactivity.** A session ends after 30 minutes without activity. The server enforces it (each session keeps
+  when it was last used); the open portal also follows it: a "Still there?" warning two minutes before, then it
+  signs out and the sign-in page says why. Typing, clicking and scrolling count as activity — the page checks in
+  with the server at most once a minute (`/api/admin/session`) — so writing a long post does not sign anyone out.
+  Several open portal tabs count as one. Sessions also end 14 days after signing in, whatever happens.
+- **My account** shows how many browsers the account is signed in on and can sign out all the others (for a lost
+  phone, say).
 
 ### Forgotten passwords
 

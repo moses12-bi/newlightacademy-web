@@ -30,9 +30,17 @@ import {
   resetPassword,
   ROLE_LABELS,
   setPassword,
-  signIn,
+  cancelSignInCode,
+  checkPassword,
+  CODE_MINUTES,
+  resendSignInCode,
   signOut,
+  signOutOtherBrowsers,
+  startSession,
+  startSignInCode,
+  twoStepSignIn,
   updateUser,
+  verifySignInCode,
   type Role,
   type User,
 } from "@/lib/server/auth";
@@ -87,10 +95,98 @@ export async function loginAction(_prev: string | null, form: FormData): Promise
      full isEmailAddress check: the first account comes from ADMIN_EMAIL, which
      no form ever checked, and must always be able to sign in. */
   const plausible = email.length <= 254 && email.includes("@");
-  const result = plausible && password ? await signIn(email, password, await clientIp()) : "wrong";
-  if (result === "throttled") return "Too many attempts. Wait 15 minutes and try again.";
-  if (result === "wrong") return "That email and password do not match.";
-  redirect(safeNext(str(form, "next")));
+  const check = plausible && password ? await checkPassword(email, password, await clientIp()) : null;
+  if (!check || check.status !== "ok") {
+    return check?.status === "throttled" ? "Too many attempts. Wait 15 minutes and try again." : "That email and password do not match.";
+  }
+  const next = safeNext(str(form, "next"));
+  if (!twoStepSignIn()) {
+    await startSession(check.userId);
+    redirect(next);
+  }
+  /* Two-step sign-in: the session starts only once the emailed code is typed in. */
+  const pending = await startSignInCode(check.userId, next);
+  if (!pending) return "Too many sign-in codes were sent to this account in the last hour. Try again later.";
+  const sent = await emailSignInCode(pending.code, pending.user);
+  if (!sent.ok) {
+    await cancelSignInCode();
+    return "Your sign-in code could not be emailed. Try again in a few minutes; if it keeps failing, an Administrator needs to check Settings → Email.";
+  }
+  redirect("/admin/login/code");
+}
+
+/**
+ * The sign-in code email. Its subject carries no code (the Email log keeps
+ * subjects), and the Email log keeps the body with the code left out.
+ */
+function emailSignInCode(code: string, user: User) {
+  const body = (codeLine: string) =>
+    [
+      `Hello ${user.name},`,
+      "",
+      `Your code to sign in to the ${site.name} staff portal (${user.email}) is:`,
+      "",
+      codeLine,
+      "",
+      `It works once, for the next ${CODE_MINUTES} minutes.`,
+      "If you did not just try to sign in, someone knows your password: change it under My account, or ask an Administrator.",
+      "Please do not reply to this email or forward it.",
+      "",
+      `— ${site.name} staff portal`,
+    ].join("\n");
+  return sendMail({
+    to: user.email,
+    subject: `Your sign-in code for the ${site.name} staff portal`,
+    text: body(`    ${code}`),
+    logText: body("[The code is left out of this log.]"),
+    sentBy: null,
+  });
+}
+
+/** The code page's "Sign in": checks the emailed code. */
+export async function verifySignInCodeAction(_prev: string | null, form: FormData): Promise<string | null> {
+  const result = await verifySignInCode(str(form, "code"), await clientIp());
+  switch (result.status) {
+    case "signed-in":
+      redirect(safeNext(result.next));
+    case "throttled":
+      return "Too many attempts. Wait 15 minutes and try again.";
+    case "locked":
+      redirect("/admin/login?code=locked");
+    case "expired":
+      redirect("/admin/login?code=expired");
+    case "wrong":
+      return result.triesLeft === 1
+        ? "That code is not right. You have 1 more try."
+        : `That code is not right. You have ${result.triesLeft} more tries.`;
+  }
+}
+
+/** The code page's "Send a new code". */
+export async function resendSignInCodeAction(): Promise<{ ok: boolean; message: string }> {
+  const fresh = await resendSignInCode();
+  if ("error" in fresh) {
+    if (fresh.error === "expired") redirect("/admin/login?code=expired");
+    return { ok: false, message: fresh.error };
+  }
+  const sent = await emailSignInCode(fresh.code, fresh.user);
+  return sent.ok
+    ? { ok: true, message: "A new code is on its way. Use the newest one: the earlier code no longer works." }
+    : { ok: false, message: "The new code could not be emailed. Try again in a minute." };
+}
+
+/** My account: ends every other session of the signed-in account. */
+export async function signOutOtherBrowsersAction(): Promise<void> {
+  const me = await requireUser();
+  const ended = await signOutOtherBrowsers(me.id);
+  if (ended) logActivity(me.id, "signed out of other browsers", String(ended));
+  redirect(
+    withFlash(
+      "/admin/account",
+      "ok",
+      ended ? `Signed out of ${ended === 1 ? "1 other browser" : `${ended} other browsers`}.` : "No other browser was signed in.",
+    ),
+  );
 }
 
 export async function logoutAction(): Promise<void> {
